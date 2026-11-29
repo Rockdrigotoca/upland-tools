@@ -102,6 +102,7 @@ details.card>summary{cursor:pointer;font-weight:700}
   <section class="card" id="plan" style="margin-top:12px"></section>
   <div class="two" id="tables"></div>
   <details class="card" id="swap" style="margin-top:12px"><summary id="swapSum"></summary><div id="swapBody"></div></details>
+  <section class="card" id="road" style="margin-top:12px"></section>
   <footer id="site-footer"></footer>
 </div>
 <script src="../shared/site.js"></script>
@@ -135,6 +136,11 @@ Site.register({
     tSum:'{k} rounds of {r} builds: {n} builds one after another, {h} spark hours, about {a} days. Start all the builds of a round on the same day with the minimum spark; the train’s {s} spark per rider sits on one build at a time and moves on as each one finishes.',
     pushBtn:'Push this train to Discord', pushOk:'Pushed: {n} builds. Sir Quailbert announced it in the channel and will announce each restake.', pushFail:'The push failed ({why}). Open the link from /train plan in that channel again.', pushNoPost:'The plan was saved, but Discord would not let me post: {why}. If the channel is private, add Sir Quailbert to it (Edit Channel → Permissions → Add members or roles), then push again.', pushBusy:'Pushing…', pushNoKey:'To push this train, run /train plan in its Discord channel and open the link it gives you.', pushNoPlan:'Put this train on the map first.',
     tDrawn:'Round 1 order, drawn at random: {names}.',
+    rdH:'Roadmap: what the trains cover', rdN:'The structures we want in Quailwood for the scarce items, in the order we plan to build them, and where each one stands in the trains. The plan itself is the file data/structures/roadmap.json.',
+    rdSum:'{a} of {b} slots are in a train, {c} fully built.', rdMissingList:'Missing from the trains: {names}.', rdAllIn:'Every slot is in a train.', rdSlot:'#', rdStruct:'Structure', rdGives:'Gives', rdStatus:'Where it stands',
+    rdBuilt:'✅ All {n} built ({train}, round {r})', rdGoing:'🔨 {train}, round {r}{prog}', rdProg:': {d} of {n} built', rdTicked:'📝 Ticked in {train} (round {r}), not placed yet', rdMissing:'⬜ Not in a train yet', rdOr:'or {names}',
+    rdByItem:'By item', rdItem:'Item', rdBy:'Given by', rdCovered:'Covered', rdTrainsH:'In the trains now', rdTrain:'Train', rdRound:'Round', rdBuilds:'Builds', rdBuiltCol:'Built',
+    tReplace:'🔁 Replace the rounds that have not started', tReplaceN:'Keeps the round running now (and every one before it) exactly as it is, and swaps all the later rounds for the structures ticked after it: a new random order for each round, each rider’s smallest lot where it fits counting what stands there, and the builds already planned. Untick the old later structures and tick the new ones first, keeping the early ones ticked in the same order.', tReplaceAsk:'Replace the {m} builds of the rounds after round {r} with {n} new ones? Round {r} and the ones before it stay exactly as they are.', tReplaced:'Rounds up to {r} stay as they are. Replaced {m} builds with {n} new ones in {c} rounds.{miss}', tReplaceBad:'The structures ticked for round {r} and before no longer match the ones already placed ({names}). Keep those ticked in the same order and change only the later ones.', tReplaceUnknown:'I cannot tell which round is running yet. Open the link from /plan link (so I can ask the bot), or press “Check Upland again” in the trains overview, then try again.', tReplaceNothing:'Nothing to replace: no structure is ticked after round {r}.',
     tExtend:'➕ Add new riders or structures to the running train', tExtendN:'Tick the new structure or switch on the new rider, then press this. Builds already placed keep their order. A new rider starts with the structure the train is on now and follows every round after it, at a random place in each round (in the round the train is on, after the build holding the spark); a new structure becomes a new round at the end. Then push.', tExtended:'Added {n} builds from round {r}.{miss}', tExtendNone:'Nothing to add: every rider already has a build in every round from round {r}.',
     tPos:'Places drawn at random: {list}.', tRedraw:'🎲 Draw new places', tRedrawPick:'Re-draw the places of…', tRedrawN:'For a rider who was added at the end of the rounds: moves the builds that have not started to new random places. Nothing built, and not the build holding the spark, moves.', tRedrawNone:'{name} has no build that can still move.', tRedrawDone:'New places drawn: {list}.', tRedrawAsk:'Draw new random places for {name}’s builds that have not started? Other riders keep their order. Push afterwards.',
     apDiscord:'Their Discord username or id (optional)', apLinked:' Discord: {d}: the bot links them to this rider when you push.', apUnlink:'Remove the Discord link', apLinksH:'Discord links', pushLinked:' Discord linked: {names}.', pushUnlinked:' Not found in the server (type their exact Discord username or id): {names}.',
@@ -192,6 +198,11 @@ Site.register({
     tNewBig:'＋ Tren de lotes grandes', tBigName:'Lotes grandes', tFitsFor:'cabe para {names}', tBigBusy:'Revisando qué cabe: {a} de {b}…', tBigN:'Tren de lotes grandes: la lista empieza con las estructuras grandes que más troves dan y que de verdad caben en el lote de un pasajero, de mayor a menor, y luego la lista corta. Cada pasajero construye en su lote más grande con espacio. Agrega primero las grandes y luego las chicas para llenar huecos.',
     tMode:'Construir en', tSmall:'el lote más chico de cada pasajero donde quepa', tBig:'el lote más grande de cada pasajero con espacio', tAdd:'Agregar cualquier estructura a este tren',
     swH:'Cambios de casa: Luxury Ranch House por Town House', swN:'Nuestros lotes con Luxury Ranch House, y cuántas de las estructuras chicas de la lista corta caben juntas junto a la casa hoy y junto a una Town House. Planear un cambio marca la casa para demoler y coloca la Town House.', swNow:'Caben hoy', swTown:'Con Town House', swGain:'Ganancia', swPlan:'Planear el cambio', swBusy:'Calculando: {a} de {b} lotes…', swNoTown:'no cabe una Town House', plNone:'Aún no hay nada planeado. Toca un lote y agrega una estructura.', plWhere:'Dónde', plClear:'Borrar el plan', plDrops:'Por demoler', plShow:'Ver',
+    rdH:'Hoja de ruta: lo que cubren los trenes', rdN:'Las estructuras que queremos en Quailwood para los items escasos, en el orden en que pensamos construirlas, y en qué punto está cada una en los trenes. El plan es el archivo data/structures/roadmap.json.',
+    rdSum:'{a} de {b} lugares están en un tren, {c} totalmente construidos.', rdMissingList:'Faltan en los trenes: {names}.', rdAllIn:'Todos los lugares están en un tren.', rdSlot:'#', rdStruct:'Estructura', rdGives:'Da', rdStatus:'En qué punto está',
+    rdBuilt:'✅ Las {n} construidas ({train}, ronda {r})', rdGoing:'🔨 {train}, ronda {r}{prog}', rdProg:': {d} de {n} construidas', rdTicked:'📝 Marcada en {train} (ronda {r}), sin colocar', rdMissing:'⬜ Aún no está en un tren', rdOr:'o {names}',
+    rdByItem:'Por item', rdItem:'Item', rdBy:'Lo dan', rdCovered:'Cubierto', rdTrainsH:'En los trenes ahora', rdTrain:'Tren', rdRound:'Ronda', rdBuilds:'Construcciones', rdBuiltCol:'Hechas',
+    tReplace:'🔁 Reemplazar las rondas que no han empezado', tReplaceN:'Deja la ronda en curso (y las anteriores) exactamente como está, y cambia todas las rondas siguientes por las estructuras marcadas después: un orden aleatorio nuevo en cada ronda, el lote más chico de cada pasajero donde quepa contando lo que ya hay, y las construcciones ya planeadas. Antes desmarca las estructuras viejas de las rondas siguientes y marca las nuevas, dejando las primeras marcadas en el mismo orden.', tReplaceAsk:'¿Reemplazar las {m} construcciones de las rondas después de la ronda {r} por {n} nuevas? La ronda {r} y las anteriores se quedan como están.', tReplaced:'Las rondas hasta la {r} se quedan como están. Se reemplazaron {m} construcciones por {n} nuevas en {c} rondas.{miss}', tReplaceBad:'Las estructuras marcadas para la ronda {r} y las anteriores ya no coinciden con las colocadas ({names}). Déjalas marcadas en el mismo orden y cambia solo las siguientes.', tReplaceUnknown:'Aún no sé qué ronda está en curso. Abre el enlace de /plan link (para preguntarle al bot) o pulsa «Revisar Upland otra vez» en el resumen de trenes, y vuelve a intentar.', tReplaceNothing:'No hay nada que reemplazar: no hay estructuras marcadas después de la ronda {r}.',
     tExtend:'➕ Agregar pasajeros o estructuras al tren en marcha', tExtendN:'Marca la estructura nueva o activa al pasajero nuevo y pulsa esto. Lo ya colocado conserva su orden. Un pasajero nuevo empieza con la estructura en la que va el tren y sigue todas las rondas siguientes, en un lugar al azar de cada una (en la ronda actual, después de la construcción que lleva el spark); una estructura nueva es una ronda nueva al final. Luego sube el plan.', tExtended:'Se agregaron {n} construcciones desde la ronda {r}.{miss}', tExtendNone:'Nada que agregar: cada pasajero ya tiene una construcción en cada ronda desde la ronda {r}.',
     tPos:'Lugares sorteados: {list}.', tRedraw:'🎲 Sortear lugares nuevos', tRedrawPick:'Sortear de nuevo los lugares de…', tRedrawN:'Para un pasajero que se agregó al final de las rondas: mueve las construcciones que no han empezado a lugares nuevos al azar. Nada de lo construido, ni la construcción que lleva el spark, se mueve.', tRedrawNone:'{name} no tiene ninguna construcción que se pueda mover.', tRedrawDone:'Lugares nuevos sorteados: {list}.', tRedrawAsk:'¿Sortear lugares nuevos para las construcciones de {name} que no han empezado? Los demás conservan su orden. Sube el plan después.',
     apDiscord:'Su usuario o id de Discord (opcional)', apLinked:' Discord: {d}: el bot lo vincula con este pasajero cuando subas el plan.', apUnlink:'Quitar el vínculo de Discord', apLinksH:'Vínculos de Discord', pushLinked:' Discord vinculado: {names}.', pushUnlinked:' No se encontró en el servidor (escribe su usuario exacto de Discord o su id): {names}.',
@@ -225,6 +236,7 @@ EXTRA = EXTRA.filter(x => x && typeof x.u === 'string' && /^[a-z0-9_.-]+$/.test(
 if(!SCANS || typeof SCANS !== 'object' || Array.isArray(SCANS)) SCANS = {};
 EXTRA.forEach(x => { NAMES[x.u] = NAMES[x.u] || String(x.n || x.u).slice(0, 40); });
 const nameOf = u => NAMES[u] || u;
+const isHome = f => !!f.living && !/modular/i.test(f.name);   // modular apartments carry homes too, but they are a service structure to build
 
 const CBBASE = ['#0072B2', '#F0E442', '#D55E00', '#56B4E9'];   // told apart with red-green colour blindness; the second four are the same, striped
 let D = null, FP = {}, LOTS = [], BYID = new Map(), GROUP = [], COL = {}, VIEW = null, HOME = null, CUR = null, HL = null, Q = '';
@@ -238,9 +250,10 @@ const thumb = k => IMG.has(k) ? `<img class="sthumb" loading="lazy" alt="" src="
 const named = (k, name, extra) => `<div class="nm">${thumb(k)}<div><b>${name}</b>${extra || ''}</div></div>`;
 const chased = k => ((TV[k] || {}).f || []).filter(x => CI.has(x));   // the chased troves this structure gives
 let FOLD = store.get('rut:blueprint:fold', {});
+if(FOLD.road === undefined) FOLD.road = true;   // the roadmap starts closed
 const foldH = (id, html) => `<h2 class="fold" data-fold="${id}">${html}</h2>`;
 function applyFolds(){
-  ['dash', 'trains', 'ctl', 'mapcard', 'detail', 'plan'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.toggle('folded', !!FOLD[id]); });
+  ['dash', 'trains', 'ctl', 'mapcard', 'detail', 'plan', 'road'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.toggle('folded', !!FOLD[id]); });
   const mh = document.getElementById('mapH'); if(mh) mh.textContent = t('fMap');
 }
 let SPH = new Map(), NHARD = 0, TMSG = '', PF = '', PMSG = '', SWAP = null;
@@ -254,6 +267,7 @@ if(!Array.isArray(TRAINS) || !TRAINS.length) TRAINS = [{name:'', spark:10, rider
 const CHANNELS = {5:'1570200804063711334', 10:'1570200891657560165'};
 for(const sp of [5, 10]) if(!TRAINS.some(x => x.chan === CHANNELS[sp])){ const x = TRAINS.find(y => y.spark === sp && !y.chan && !y.big); if(x) x.chan = CHANNELS[sp]; }
 const shuffled = a => { const b = [...a]; for(let i = b.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+let ROAD = null;
 let LIVE = new Map(), LIVEAT = null, LIVEBUSY = false, LIVEFAIL = false, PUSHMSG = '';
 // the push key from /train plan arrives in the link's # part; it is kept in this browser only and taken out of the address bar
 let PUSHKEYS = store.get('rut:blueprint:pushkeys', {});
@@ -330,7 +344,7 @@ function prepare(){
       if(f) used += f.w * f.d * s * s;
       // the footprint turned as Upland turns it (north up, so the y of the page is flipped)
       const poly = f ? f.poly.map(([px, py]) => [cx + (px * ca + py * sa) * s, cy - (px * sa - py * ca) * s]) : null;
-      return {i, name:b[0], k:key(b[0]), built:!!b[1], f, poly, liv:!!(f && f.living), m2:f ? f.w * f.d * s * s : 0};
+      return {i, name:b[0], k:key(b[0]), built:!!b[1], f, poly, liv:!!(f && isHome(f)), m2:f ? f.w * f.d * s * s : 0};
     });
     return {id:r[0], addr:r[1], area:r[2] || 0, who:r[5], pts, bs, free:Math.max(0, (r[2] || 0) - used / 9),
             cx:X(r[4]), cy:Y(r[3]), text:(r[1] + ' ' + r[5] + ' ' + nameOf(r[5]) + ' ' + r[7].map(b => b[0]).join(' ')).toLowerCase()};
@@ -551,7 +565,7 @@ function pickList(){
   if(!el || !l) return;
   const q = key(PQ), free = freeOf(l), m2 = f => f.w * f.d;
   const val = k => { const v = TV[k] || {h:[], b:[]}; return {v, nh:v.h.filter(x => !HAVE.has(x)), nb:v.b.filter(x => !HAVE.has(x))}; };
-  const all = Object.entries(FP).filter(([k, f]) => (HOMES || !f.living) && (!q || k.includes(q))).map(([k, f]) => ({k, f, big:m2(f) / 9 > free, ch:chased(k), ...val(k)}));
+  const all = Object.entries(FP).filter(([k, f]) => (HOMES || !isHome(f)) && (!q || k.includes(q))).map(([k, f]) => ({k, f, big:m2(f) / 9 > free, ch:chased(k), ...val(k)}));
   all.sort((a, b) => a.big - b.big || (BYSIZE ? 0 : b.ch.length - a.ch.length || b.nh.length - a.nh.length || b.nb.length - a.nb.length || b.v.h.length - a.v.h.length) || m2(a.f) - m2(b.f) || a.f.name.localeCompare(b.f.name));
   const names = xs => xs.map(x => TN[x]).join(', ');
   const cell = (nw, allx) => allx.length ? `<span title="${esc(names(allx))}">${esc(t('vNew', {a:nw.length, b:allx.length}))}</span>` : '<span class="muted">–</span>';
@@ -562,7 +576,7 @@ function pickList(){
 }
 function shortList(){
   // the smallest structure for each trove Quailwood (with the plan) does not give, and the two smallest for each chased trove
-  const m2 = k => FP[k].w * FP[k].d, svc = Object.keys(TV).filter(k => FP[k] && !FP[k].living), out = new Map();
+  const m2 = k => FP[k].w * FP[k].d, svc = Object.keys(TV).filter(k => FP[k] && !isHome(FP[k])), out = new Map();
   const add = (k, ti) => { const e = out.get(k) || {k, gives:[]}; if(!e.gives.includes(ti)) e.gives.push(ti); out.set(k, e); };
   for(let ti = 0; ti < NHARD; ti++){
     if(HAVE.has(ti)) continue;
@@ -590,7 +604,7 @@ function bigList(){
   const tr = TRAINS[TI], m2 = k => FP[k].w * FP[k].d, worth = k => TV[k].h.length + TV[k].b.length + 3 * chased(k).length;
   const key = tr.riders.join(',') + '|' + PLAN.adds.length + '|' + PLAN.drops.length + '|' + CHASE.join(',');
   if(BIGFIT.key !== key){
-    BIGFIT = {key, fits:new Map(), i:0, todo:Object.keys(TV).filter(k => FP[k] && !FP[k].living && m2(k) / 9 >= 60 && worth(k) > 0).sort((x, y) => worth(y) - worth(x) || m2(x) - m2(y))};
+    BIGFIT = {key, fits:new Map(), i:0, todo:Object.keys(TV).filter(k => FP[k] && !isHome(FP[k]) && m2(k) / 9 >= 60 && worth(k) > 0).sort((x, y) => worth(y) - worth(x) || m2(x) - m2(y))};
     setTimeout(bigStep, 20);
   }
   return [...BIGFIT.fits.keys()].sort((x, y) => m2(y) - m2(x)).map(k => ({k, who:BIGFIT.fits.get(k), gives:[...TV[k].h, ...TV[k].b, ...chased(k)].filter((v, i, a) => a.indexOf(v) === i).slice(0, 8)}));
@@ -632,14 +646,16 @@ function trainsCard(){
     ${Object.keys(tr.links || {}).length ? `<div class="chase"><span class="muted">${esc(t('apLinksH'))}:</span>${Object.entries(tr.links).map(([u, d]) => `<span class="tag">${esc(nameOf(u))} → ${esc(d)}<button type="button" data-act="unlink" data-v="${esc(u)}" aria-label="${esc(t('apUnlink'))} ${esc(nameOf(u))}">✕</button></span>`).join('')}</div>` : ''}
     <p class="hint" style="margin:0 0 6px">${esc(t('apN'))}</p>${SCANMSG ? `<p class="small" style="margin:4px 0 8px"><b>${esc(SCANMSG)}</b></p>` : ''}
     ${tbl([[''], [t('cStruct')], [t('cGround'), 'n'], [t('cSph'), 'n'], [t('cCap'), 'n'], [t('cOn')]], rows)}
-    <div class="chase" style="margin:10px 0 0"><input id="tadd" list="structNames" placeholder="${esc(t('tAdd'))}" aria-label="${esc(t('tAdd'))}" style="width:18rem"><datalist id="structNames">${Object.values(FP).filter(f => !f.living).map(f => f.name).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div class="chase" style="margin:10px 0 0"><input id="tadd" list="structNames" placeholder="${esc(t('tAdd'))}" aria-label="${esc(t('tAdd'))}" style="width:18rem"><datalist id="structNames">${Object.values(FP).filter(f => !isHome(f)).map(f => f.name).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
     <div class="sum">${esc(sum)}</div>
     <div class="row"><button type="button" class="btn small primary" data-act="placetrain"${picks.length && R ? '' : ' disabled'}>${esc(t('tPlace'))}</button><span class="small muted">${esc(t('tPlaceN'))} ${esc(t('tOrder'))}</span></div>
     ${trainItems(tr).length ? `<div class="row" style="margin-top:6px"><button type="button" class="btn small${pend.length ? ' primary' : ''}" data-act="extendtrain">${esc(t('tExtend'))}</button><span class="small muted">${esc(t('tExtendN'))}</span></div>
+    <div class="row" style="margin-top:6px"><button type="button" class="btn small" data-act="replacefuture">${esc(t('tReplace'))}</button><span class="small muted">${esc(t('tReplaceN'))}</span></div>
     <div class="row" style="margin-top:6px"><select id="redrawsel" aria-label="${esc(t('tRedrawPick'))}"><option value="">${esc(t('tRedrawPick'))}</option>${tr.riders.map(u => `<option value="${esc(u)}">${esc(nameOf(u))}</option>`).join('')}</select><button type="button" class="btn small" data-act="redraw">${esc(t('tRedraw'))}</button><span class="small muted">${esc(t('tRedrawN'))}</span></div>` : ''}
     ${TMSG ? `<p class="small" style="margin:8px 0 0"><b>${esc(TMSG)}</b></p>` : ''}
     ${tr.chan ? `<div class="row" style="margin-top:8px"><button type="button" class="btn small primary" data-act="pushtrain"${PUSHMSG === t('pushBusy') ? ' disabled' : ''}>${esc(t('pushBtn'))}</button></div>` : ''}
     ${PUSHMSG ? `<p class="small" style="margin:8px 0 0"><b>${esc(PUSHMSG)}</b></p>` : ''}`;
+  roadCard();
 }
 function placeOne(tr, k, u, r, label){
   // one build: this rider's smallest (or, on a big-lot train, biggest) lot where the structure fits; false when none does
@@ -701,6 +717,31 @@ function addAtRandom(tr, k, u, r, label, cur){
   return {p, n:L.length + 1};
 }
 const whereText = (u, list) => nameOf(u) + ': ' + list.map(x => t('tRound', {n:x.r}) + ' #' + (x.p + 1) + '/' + x.n).join(', ');
+// Swaps every round after the running one for the structures ticked after it. The running round and the ones before it do not move at all.
+async function replaceFuture(){
+  const tr = TRAINS[TI], label = tr.name || t('tTrain', {n:TI + 1}), picks = tr.picks.filter(k => FP[k]);
+  if(!(tr.chan && PUSHKEYS[tr.chan]) && !LIVE.has(tr.id)){ TMSG = t('tReplaceUnknown'); trainsCard(); return; }
+  const {from} = await runningPoint(tr);
+  const kept = trainItems(tr).filter(q => q.r <= from), old = trainItems(tr).filter(q => q.r > from);
+  const bad = [...new Set(kept.filter(q => picks[q.r - 1] !== q.k).map(q => FP[q.k].name))];
+  if(bad.length){ TMSG = t('tReplaceBad', {r:from, names:bad.join(', ')}); trainsCard(); return; }
+  const fresh = picks.slice(from);
+  if(!fresh.length){ TMSG = t('tReplaceNothing', {r:from}); trainsCard(); return; }
+  const n = fresh.length * tr.riders.length;
+  if(old.length && !confirm(t('tReplaceAsk', {m:old.length, n, r:from}))) return;
+  PLAN.adds = PLAN.adds.filter(q => !(q.tid === tr.id && q.r > from));
+  const miss = []; let added = 0, last = kept.slice().sort((a, b) => a.seq - b.seq).slice(-1).map(q => BYID.get(q.id).who)[0];
+  fresh.forEach((k, i) => {
+    const r = from + i + 1;
+    let order = shuffled(tr.riders);
+    if(last && order.length > 1 && order[0] === last) order.push(order.shift());   // never the same rider closing one round and opening the next
+    last = order[order.length - 1];
+    for(const u of order){ if(placeOne(tr, k, u, r, label)) added++; else miss.push(FP[k].name + ' (' + nameOf(u) + ')'); }
+  });
+  renumber(tr, label);
+  TMSG = t('tReplaced', {r:from, m:old.length, n:added, c:fresh.length, miss:miss.length ? ' ' + t('tNoFit', {names:miss.join(', ')}) : ''});
+  savePlan(); rescore(); draw();
+}
 async function extendTrain(){
   const tr = TRAINS[TI], label = tr.name || t('tTrain', {n:TI + 1}), picks = tr.picks.filter(k => FP[k]);
   const {from, cur} = await runningPoint(tr);
@@ -809,6 +850,47 @@ const bpOf = tr => ({holder:tr.bph ?? (tr.chan ? 'MissMarlow' : ''), contact:tr.
 const bpName = v => { const u = String(v || '').trim(), hit = GROUP.find(x => x === u.toLowerCase() || nameOf(x).toLowerCase() === u.toLowerCase()); return hit ? nameOf(hit) : u; };
 const trainItems = tr => PLAN.adds.filter(q => q.tid === tr.id).sort((x, y) => (x.seq || 0) - (y.seq || 0));
 const fmtWhen = d => new Date(d).toLocaleString(Site.locale(), {day:'numeric', month:'short', hour:'numeric', minute:'2-digit', ...(new Date(d).getFullYear() !== new Date().getFullYear() ? {year:'numeric'} : {})});
+// ---------- the roadmap: the whole plan for the scarce items, and what the trains already cover
+function roadCard(){
+  const el = document.getElementById('road');
+  if(!el) return;
+  if(!ROAD || !LOTS.length){ el.innerHTML = ''; return; }
+  const keyOfName = n => { const e = Object.entries(FP).find(([, f]) => f.name === n); return e ? e[0] : key(n); };
+  const nameFor = i => TRAINS[i].name || t('tTrain', {n:i + 1});
+  // where a structure is in the trains: placed builds (and how many are built, from the live reading) or just ticked
+  const where = k => TRAINS.map((tr, i) => {
+    const items = trainItems(tr).filter(q => q.k === k), ticked = tr.picks.indexOf(k);
+    if(!items.length && ticked < 0) return null;
+    const all = trainItems(tr), live = LIVE.get(tr.id), done = live ? all.slice(0, live.done) : null;
+    return {train:nameFor(i), round:items.length ? items[0].r : ticked + 1, n:items.length, d:done ? items.filter(q => done.includes(q)).length : null};
+  }).filter(Boolean);
+  const slots = ROAD.slots.map(s => {
+    const hit = [s.structure, ...(s.alt || [])].map(n => ({n, w:where(keyOfName(n))})).find(x => x.w.length);
+    const w = hit ? hit.w[0] : null;
+    // 3 all built, 2 under way, 1 ticked only, 0 missing
+    const rank = !w ? 0 : !w.n ? 1 : (w.d != null && w.d >= w.n) ? 3 : 2;
+    const text = !w ? t('rdMissing') : !w.n ? t('rdTicked', {train:w.train, round:w.round, r:w.round}) : rank === 3 ? t('rdBuilt', {n:w.n, train:w.train, r:w.round}) : t('rdGoing', {train:w.train, r:w.round, prog:w.d != null ? t('rdProg', {d:w.d, n:w.n}) : ''});
+    return {s, hit, w, rank, text, f:FP[keyOfName(s.structure)]};
+  });
+  const inTrain = slots.filter(x => x.rank > 0).length, built = slots.filter(x => x.rank === 3).length, missing = slots.filter(x => !x.rank).map(x => x.s.structure);
+  const rows = slots.map((x, i) => `<tr><td class="n">${i + 1}</td><td>${named(key(x.s.structure), esc(x.s.structure), `${x.s.alt && x.s.alt.length ? `<div class="trv">${esc(t('rdOr', {names:x.s.alt.map(a => a.replace(/^.*?(Modular Apartments|Modular): /, '')).join(', ')}))}</div>` : ''}${x.s.why ? `<div class="trv">${esc(x.s.why)}</div>` : ''}`)}</td>
+    <td>${esc(x.s.gives.join(', '))}</td><td class="n">${x.f ? (x.f.w * x.f.d / 9).toFixed(1) : '?'}</td><td>${esc(x.text)}</td></tr>`);
+  // by item: the best state of any slot that gives it
+  const raws = new Map();
+  for(const x of slots) for(const g of x.s.gives){ const r = raws.get(g) || {by:[], rank:0}; r.by.push(x.s.structure.replace(/^.*?(Modular Apartments|Modular): /, '')); r.rank = Math.max(r.rank, x.rank); raws.set(g, r); }
+  const mark = r => r === 3 ? '✅' : r === 2 ? '🔨' : r === 1 ? '📝' : '⬜';
+  const rawRows = [...raws].sort((a, b) => a[1].rank - b[1].rank || a[0].localeCompare(b[0])).map(([g, r]) => `<tr><td><b>${esc(g)}</b></td><td>${esc(r.by.join(', '))}</td><td>${mark(r.rank)}</td></tr>`);
+  // every round of every train, so what is running is not forgotten
+  const now = [];
+  TRAINS.forEach((tr, i) => { const all = trainItems(tr), live = LIVE.get(tr.id), done = live ? all.slice(0, live.done) : null;
+    [...new Set(all.map(q => q.r))].sort((a, b) => a - b).forEach(r => { const its = all.filter(q => q.r === r), d = done ? its.filter(q => done.includes(q)).length : null;
+      now.push(`<tr><td>${esc(nameFor(i))}</td><td class="n">${r}</td><td>${named(its[0].k, esc(FP[its[0].k].name))}</td><td class="n">${its.length}</td><td class="n">${d == null ? '–' : d}</td></tr>`); }); });
+  el.innerHTML = `${foldH('road', esc(t('rdH')) + ` <span class="tag">${inTrain}/${slots.length}</span>`)}<p class="hint" style="margin:0 0 8px">${esc(t('rdN'))}</p>
+    <div class="sum">${esc(t('rdSum', {a:inTrain, b:slots.length, c:built}))} ${esc(missing.length ? t('rdMissingList', {names:missing.join(', ')}) : t('rdAllIn'))}</div>
+    ${tbl([[t('rdSlot'), 'n'], [t('rdStruct')], [t('rdGives')], [t('cUp2'), 'n'], [t('rdStatus')]], rows)}
+    <h3>${esc(t('rdByItem'))}</h3>${tbl([[t('rdItem')], [t('rdBy')], [t('rdCovered')]], rawRows)}
+    ${now.length ? `<h3>${esc(t('rdTrainsH'))}</h3>${tbl([[t('rdTrain')], [t('rdRound'), 'n'], [t('rdStruct')], [t('rdBuilds'), 'n'], [t('rdBuiltCol'), 'n']], now)}` : ''}`;
+}
 function dashCard(){
   const el = document.getElementById('dash');
   if(!el || !LOTS.length) return;
@@ -831,6 +913,7 @@ function dashCard(){
   const status = LIVEBUSY ? t('dChecking') : LIVEFAIL ? t('dFail') : LIVEAT ? t('dChecked', {d:fmtWhen(LIVEAT)}) : '';
   el.innerHTML = `${foldH('dash', esc(t('dH')))}${cards.length ? `<div class="two" style="margin-top:0">${cards.join('')}</div>
     <div class="row" style="margin-top:8px"><button type="button" class="btn small" data-act="dashload"${LIVEBUSY ? ' disabled' : ''}>${esc(t('dRefresh'))}</button><span class="small muted">${esc(status)}</span></div>` : `<p class="muted small" style="margin:0">${esc(t('dNoTrain'))}</p>`}`;
+  roadCard();
 }
 async function dashLoad(){
   // for each train, walk its builds in order until one is not finished; a few gentle reads of Upland's public property record
@@ -931,6 +1014,7 @@ function act(b){
   if(a === 'dashload'){ dashLoad(); return; }
   if(a === 'pushtrain'){ pushTrain(); return; }
   if(a === 'extendtrain'){ extendTrain(); return; }
+  if(a === 'replacefuture'){ replaceFuture(); return; }
   if(a === 'redraw'){ const u = (document.getElementById('redrawsel') || {}).value; if(u && confirm(t('tRedrawAsk', {name:nameOf(u)}))) redrawRider(u); return; }
   if(a === 'scanplayer'){ scanPlayer((document.getElementById('addplayer') || {}).value, (document.getElementById('adddiscord') || {}).value); return; }
   if(a === 'unlink'){ const tr = TRAINS[TI], u = b.getAttribute('data-v'); if(tr.links) delete tr.links[u]; saveTrains(); trainsCard(); return; }
@@ -1014,7 +1098,7 @@ function tables(){
 function draw(){
   if(!D){ document.getElementById('detail').innerHTML = `<p class="muted" style="margin:0">${esc(t(D === null ? 'loading' : 'none'))}</p>`; applyFolds(); return; }
   document.body.classList.toggle('cb', CB);
-  tiles(); dashCard(); trainsCard(); ctl(); legend(); drawMap(); detail(); planCard(); tables(); swapCard(); applyFolds();
+  tiles(); dashCard(); trainsCard(); ctl(); legend(); drawMap(); detail(); planCard(); tables(); swapCard(); roadCard(); applyFolds();
 }
 function light(type, v){
   HL = HL && HL.type === type && HL.v === v ? null : {type, v};
@@ -1108,7 +1192,7 @@ function wire(){
     if(e.target.id === 'tbph' || e.target.id === 'tbpc'){ TRAINS[TI][e.target.id === 'tbph' ? 'bph' : 'bpc'] = e.target.value.trim().slice(0, 40); saveTrains(); }
     if(e.target.id === 'tmode'){ TRAINS[TI].big = e.target.value === '1'; saveTrains(); trainsCard(); }
     if(e.target.id === 'tadd'){
-      const hit = Object.entries(FP).find(([, f]) => !f.living && f.name.toLowerCase() === e.target.value.trim().toLowerCase());
+      const hit = Object.entries(FP).find(([, f]) => !isHome(f) && f.name.toLowerCase() === e.target.value.trim().toLowerCase());
       if(hit && !TRAINS[TI].picks.includes(hit[0])){ TRAINS[TI].picks.push(hit[0]); TMSG = ''; saveTrains(); trainsCard(); }
     }
     if(e.target.id === 'loadplan' && e.target.files[0]){
@@ -1143,6 +1227,7 @@ async function boot(){
   Site.mount({onChange:draw});
   draw();
   wire();
+  getJson('../data/structures/roadmap.json').then(r => { ROAD = r; roadCard(); });
   const [m, f, tv] = await Promise.all([getJson('../data/structures/map/quailwood.json'), getJson('../data/structures/footprints.json'), getJson('../data/structures/trove-value.json')]);
   getJson('../data/structures/images.json').then(im => { IMG = new Map(Object.entries((im || {}).files || {}).map(([n, f]) => [key(n), f])); if(D) draw(); });
   TV = (tv || {}).structures || {}; TN = (tv || {}).troves || []; NHARD = (tv || {}).hard || 0;
