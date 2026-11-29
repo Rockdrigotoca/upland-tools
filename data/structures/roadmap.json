@@ -1,16 +1,100 @@
 {
-"updated": "2026-11-28",
-"note": "The structures we want in Quailwood for the scarce items, in the order we plan to build them (round 1 of the Primo train is Fish Deli). Each slot is satisfied by its structure or, where listed, by one of its alternatives. Names are Upland's own names, as in footprints.json. Rice is left out: it is not scarce.",
-"slots": [
- {"structure": "Jewelry", "gives": ["Amethyst", "Quartz"], "why": "Amethyst: the only small source (the others are Art Museum 44 UP2 and Natural History Museum 283 UP2)"},
- {"structure": "Mainstreet Modular Apartments: Pawn Shop Edition", "gives": ["Fossil", "Fools Gold"]},
- {"structure": "European Modular Apartments: Antiquaire Edition", "gives": ["Fossil", "Fools Gold"]},
- {"structure": "East Coast Modular Apartments: Mobile Phone Store", "gives": ["Copper Nugget", "Extension Cord", "Quartz"]},
- {"structure": "East Coast Modular Apartments: Money Exchange Edition", "gives": ["Copper Nugget"], "alt": ["East Coast Modular Apartments: Tattoo studio Edition", "East Coast Modular Apartments: Nail Salon", "East Coast Modular Apartments: Barber Shop", "East Coast Modular Apartments: Bank Edition"], "why": "any one of the five Copper Nugget editions"},
- {"structure": "Main Street Modular: Pacific Northwest Trading Post Edition", "gives": ["Flint"], "why": "Flint has only 8 source kinds"},
- {"structure": "East Coast Modular Apartments: Yeehaw Outfitters Edition", "gives": ["Flint"]},
- {"structure": "East Coast Modular Apartments: Pharmacy", "gives": ["Rosemary", "Salve"], "alt": ["South America Modular Apartments: Rodizio Edition"], "why": "Salve is the second-scarcest item; Rodizio gives Rosemary only"},
- {"structure": "East Coast Modular Apartments: Bakery Edition", "gives": ["Coal Lump"]},
- {"structure": "Mainstreet Modular Apartments: Bookstore Edition", "gives": ["Lens"]}
-]
+ "updated": "2026-11-28",
+ "note": "The structures we want in Quailwood for the scarce items, in the order we plan to build them (round 1 of the Primo train is Fish Deli). Each slot is satisfied by its structure or, where listed, by one of its alternatives. Names are Upland's own names, as in footprints.json. Rice is left out: it is not scarce. 'row' is the row number of Rockdrigo's list from the main troving sessions (rows 5 to 7 hold several structures).",
+ "slots": [
+  {
+   "structure": "Jewelry",
+   "gives": [
+    "Amethyst",
+    "Quartz"
+   ],
+   "why": "Amethyst: the only small source (the others are Art Museum 44 UP2 and Natural History Museum 283 UP2)",
+   "row": 1
+  },
+  {
+   "structure": "Mainstreet Modular Apartments: Pawn Shop Edition",
+   "gives": [
+    "Fossil",
+    "Fools Gold"
+   ],
+   "row": 2
+  },
+  {
+   "structure": "European Modular Apartments: Antiquaire Edition",
+   "gives": [
+    "Fossil",
+    "Fools Gold"
+   ],
+   "row": 3
+  },
+  {
+   "structure": "East Coast Modular Apartments: Mobile Phone Store",
+   "gives": [
+    "Copper Nugget",
+    "Extension Cord",
+    "Quartz"
+   ],
+   "row": 4
+  },
+  {
+   "structure": "East Coast Modular Apartments: Money Exchange Edition",
+   "gives": [
+    "Copper Nugget"
+   ],
+   "alt": [
+    "East Coast Modular Apartments: Tattoo studio Edition",
+    "East Coast Modular Apartments: Nail Salon",
+    "East Coast Modular Apartments: Barber Shop",
+    "East Coast Modular Apartments: Bank Edition"
+   ],
+   "why": "any one of the five Copper Nugget editions",
+   "row": 5
+  },
+  {
+   "structure": "Main Street Modular: Pacific Northwest Trading Post Edition",
+   "gives": [
+    "Flint"
+   ],
+   "why": "Flint has only 8 source kinds",
+   "row": 6
+  },
+  {
+   "structure": "East Coast Modular Apartments: Yeehaw Outfitters Edition",
+   "gives": [
+    "Flint"
+   ],
+   "row": 6
+  },
+  {
+   "structure": "East Coast Modular Apartments: Pharmacy",
+   "gives": [
+    "Rosemary",
+    "Salve"
+   ],
+   "alt": [
+    "South America Modular Apartments: Rodizio Edition"
+   ],
+   "why": "Salve is the second-scarcest item; Rodizio gives Rosemary only",
+   "row": 7,
+   "altGives": {
+    "South America Modular Apartments: Rodizio Edition": [
+     "Rosemary"
+    ]
+   }
+  },
+  {
+   "structure": "East Coast Modular Apartments: Bakery Edition",
+   "gives": [
+    "Coal Lump"
+   ],
+   "row": 8
+  },
+  {
+   "structure": "Mainstreet Modular Apartments: Bookstore Edition",
+   "gives": [
+    "Lens"
+   ],
+   "row": 9
+  }
+ ]
 }

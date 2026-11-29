@@ -49,6 +49,10 @@ def main():
         e['h'], e['b'], e['f'] = sorted(set(e['h'])), sorted(set(e['b'])), sorted(set(e['f']))
         if k in prints:
             e['name'] = prints[k]['name']
+    for u in load('troves/upxland.json', {}).get('structures', []):   # spark hours, for structures the permits sheet does not list
+        e = out.get(key(u['name'])) or out.get(key(u['name']).replace('main street', 'mainstreet'))
+        if e is not None and u.get('sph'):
+            e['sph'] = u['sph']
     save('structures/trove-value.json', {'updated': places.get('updated', ''), 'hard': n_hard, 'troves': names, 'structures': dict(sorted(out.items()))})
     lost = sorted(e['name'] for k, e in out.items() if k not in prints and (e['h'] or e['b']))
     print(f'{len(out)} structures, {n_hard} hard or bonus-only troves of {len(names)}; worth something but without a footprint: {len(lost)}', file=sys.stderr)

@@ -136,6 +136,7 @@ Site.register({
     tSum:'{k} rounds of {r} builds: {n} builds one after another, {h} spark hours, about {a} days. Start all the builds of a round on the same day with the minimum spark; the train’s {s} spark per rider sits on one build at a time and moves on as each one finishes.',
     pushBtn:'Push this train to Discord', pushOk:'Pushed: {n} builds. Sir Quailbert announced it in the channel and will announce each restake.', pushFail:'The push failed ({why}). Open the link from /train plan in that channel again.', pushNoPost:'The plan was saved, but Discord would not let me post: {why}. If the channel is private, add Sir Quailbert to it (Edit Channel → Permissions → Add members or roles), then push again.', pushBusy:'Pushing…', pushNoKey:'To push this train, run /train plan in its Discord channel and open the link it gives you.', pushNoPlan:'Put this train on the map first.',
     tDrawn:'Round 1 order, drawn at random: {names}.',
+    rdOnly:'Show only the roadmap structures (untick to see the full short list)', rdRow:'Roadmap row {n}', rdAltRow:'Alternative for roadmap row {n}',
     rdH:'Roadmap: what the trains cover', rdN:'The structures we want in Quailwood for the scarce items, in the order we plan to build them, and where each one stands in the trains. The plan itself is the file data/structures/roadmap.json.',
     rdSum:'{a} of {b} slots are in a train, {c} fully built.', rdMissingList:'Missing from the trains: {names}.', rdAllIn:'Every slot is in a train.', rdSlot:'#', rdStruct:'Structure', rdGives:'Gives', rdStatus:'Where it stands',
     rdBuilt:'✅ All {n} built ({train}, round {r})', rdGoing:'🔨 {train}, round {r}{prog}', rdProg:': {d} of {n} built', rdTicked:'📝 Ticked in {train} (round {r}), not placed yet', rdMissing:'⬜ Not in a train yet', rdOr:'or {names}',
@@ -198,6 +199,7 @@ Site.register({
     tNewBig:'＋ Tren de lotes grandes', tBigName:'Lotes grandes', tFitsFor:'cabe para {names}', tBigBusy:'Revisando qué cabe: {a} de {b}…', tBigN:'Tren de lotes grandes: la lista empieza con las estructuras grandes que más troves dan y que de verdad caben en el lote de un pasajero, de mayor a menor, y luego la lista corta. Cada pasajero construye en su lote más grande con espacio. Agrega primero las grandes y luego las chicas para llenar huecos.',
     tMode:'Construir en', tSmall:'el lote más chico de cada pasajero donde quepa', tBig:'el lote más grande de cada pasajero con espacio', tAdd:'Agregar cualquier estructura a este tren',
     swH:'Cambios de casa: Luxury Ranch House por Town House', swN:'Nuestros lotes con Luxury Ranch House, y cuántas de las estructuras chicas de la lista corta caben juntas junto a la casa hoy y junto a una Town House. Planear un cambio marca la casa para demoler y coloca la Town House.', swNow:'Caben hoy', swTown:'Con Town House', swGain:'Ganancia', swPlan:'Planear el cambio', swBusy:'Calculando: {a} de {b} lotes…', swNoTown:'no cabe una Town House', plNone:'Aún no hay nada planeado. Toca un lote y agrega una estructura.', plWhere:'Dónde', plClear:'Borrar el plan', plDrops:'Por demoler', plShow:'Ver',
+    rdOnly:'Mostrar solo las estructuras de la hoja de ruta (desmarca para ver la lista corta completa)', rdRow:'Fila {n} de la hoja de ruta', rdAltRow:'Alternativa para la fila {n} de la hoja de ruta',
     rdH:'Hoja de ruta: lo que cubren los trenes', rdN:'Las estructuras que queremos en Quailwood para los items escasos, en el orden en que pensamos construirlas, y en qué punto está cada una en los trenes. El plan es el archivo data/structures/roadmap.json.',
     rdSum:'{a} de {b} lugares están en un tren, {c} totalmente construidos.', rdMissingList:'Faltan en los trenes: {names}.', rdAllIn:'Todos los lugares están en un tren.', rdSlot:'#', rdStruct:'Estructura', rdGives:'Da', rdStatus:'En qué punto está',
     rdBuilt:'✅ Las {n} construidas ({train}, ronda {r})', rdGoing:'🔨 {train}, ronda {r}{prog}', rdProg:': {d} de {n} construidas', rdTicked:'📝 Marcada en {train} (ronda {r}), sin colocar', rdMissing:'⬜ Aún no está en un tren', rdOr:'o {names}',
@@ -258,7 +260,7 @@ function applyFolds(){
 }
 let SPH = new Map(), NHARD = 0, TMSG = '', PF = '', PMSG = '', SWAP = null;
 const ALIAS = {'court house':'courthouse', 'movie theatre':'movie theater', 'bowling':'bowling alley', 'performing arts center':'performing arts', 'electronic store':'electronics store', 'auto repair':'auto repair shop'};
-const sphOf = k => SPH.get(k) ?? SPH.get(ALIAS[k]) ?? null;
+const sphOf = k => SPH.get(k) ?? SPH.get(ALIAS[k]) ?? (TV[k] && TV[k].sph) ?? null;   // the permits sheet first, then UPXLand's hours
 const capOf = k => FP[k] && FP[k].max ? FP[k].max / 1000 : null;   // Upland gives the limit in sparklets
 // trains: [{name, spark: per rider, riders: [usernames], picks: [structures]}]
 let TRAINS = store.get('rut:blueprint:trains', null), TI = 0;
@@ -267,7 +269,10 @@ if(!Array.isArray(TRAINS) || !TRAINS.length) TRAINS = [{name:'', spark:10, rider
 const CHANNELS = {5:'1570200804063711334', 10:'1570200891657560165'};
 for(const sp of [5, 10]) if(!TRAINS.some(x => x.chan === CHANNELS[sp])){ const x = TRAINS.find(y => y.spark === sp && !y.chan && !y.big); if(x) x.chan = CHANNELS[sp]; }
 const shuffled = a => { const b = [...a]; for(let i = b.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-let ROAD = null;
+let ROAD = null, ROADONLY = store.get('rut:blueprint:roadonly', true);
+const keyOfStructure = n => { const e = Object.entries(FP).find(([, f]) => f.name === n); return e ? e[0] : key(n); };
+// the roadmap as picker rows: every slot's structure, then its alternatives, tagged with the row of the list they belong to
+const roadList = () => ROAD ? ROAD.slots.flatMap(s => [s.structure, ...(s.alt || [])].map((n, j) => ({k:keyOfStructure(n), gives:(s.altGives || {})[n] || s.gives, row:s.row, alt:j > 0}))).filter(x => FP[x.k]) : [];
 let LIVE = new Map(), LIVEAT = null, LIVEBUSY = false, LIVEFAIL = false, PUSHMSG = '';
 // the push key from /train plan arrives in the link's # part; it is kept in this browser only and taken out of the address bar
 let PUSHKEYS = store.get('rut:blueprint:pushkeys', {});
@@ -616,13 +621,15 @@ function trainsCard(){
   const tr = TRAINS[TI], R = tr.riders.length, all = R * tr.spark, small = shortList();
   const placed = trainItems(tr), pend = placed.length ? tr.riders.filter(u => !placed.some(q => (BYID.get(q.id) || {}).who === u)) : [];   // riders switched on who have no build in this running train yet
   const bigs = tr.big ? bigList() : [];
-  const list = tr.big ? [...bigs, ...small.filter(x => !bigs.some(b => b.k === x.k))] : small;
+  const road = ROAD && ROADONLY && !tr.big ? roadList() : null;
+  // only the roadmap structures, plus anything already ticked (so it can still be unticked)
+  const list = road ? [...tr.picks.filter(k => FP[k] && !road.some(x => x.k === k)).map(k => ({k, gives:[]})), ...road] : tr.big ? [...bigs, ...small.filter(x => !bigs.some(b => b.k === x.k))] : small;
   const eff = k => { const c = capOf(k); return c == null ? all : Math.min(c, all); };
-  const rows = list.map(({k, gives, who}) => {
+  const rows = list.map(({k, gives, who, row, alt}) => {
     const f = FP[k], h = sphOf(k), c = capOf(k), on = tr.picks.includes(k), e = eff(k);
     const st = !R ? '' : h == null ? esc(t('tUnk')) : `<b>${esc(t('days', {n:(h / e / 24).toFixed(1)}))}</b> · ${esc(t('spk', {n:n0(e)}))}` + (c != null && all > c ? `<div class="trv">✕ ${esc(t('tOver', {n:n0(c), m:n0(all)}))}</div>` : '');
     return `<tr class="${on ? 'sel' : ''}"><td class="ck"><input type="checkbox" data-pick="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(f.name)}">${on ? `<div class="trv">${esc(t('tRound', {n:tr.picks.indexOf(k) + 1}))}</div>` : ''}</td>
-      <td>${named(k, esc(f.name), (gives.length ? `<div class="trv">${esc(gives.map(x => TN[x]).join(', '))}</div>` : '') + (who ? `<div class="trv"><b>${esc(t('tFitsFor', {names:who.map(nameOf).join(', ')}))}</b></div>` : ''))}</td>
+      <td>${named(k, esc(f.name), (row ? `<div class="trv"><b>${esc(alt ? t('rdAltRow', {n:row}) : t('rdRow', {n:row}))}</b></div>` : '') + (gives.length ? `<div class="trv">${esc(gives.map(x => typeof x === 'number' ? TN[x] : x).join(', '))}</div>` : '') + (who ? `<div class="trv"><b>${esc(t('tFitsFor', {names:who.map(nameOf).join(', ')}))}</b></div>` : ''))}</td>
       <td class="n">${(f.w * f.d / 9).toFixed(0)} UP2</td><td class="n">${h == null ? '?' : n0(h)}</td><td class="n">${c == null ? '?' : esc(t('spk', {n:n0(c)}))}</td><td>${st}</td></tr>`; });
   const picks = tr.picks.filter(k => FP[k]), known = picks.filter(k => sphOf(k) != null), hours = known.reduce((a, k) => a + sphOf(k), 0);
   const each = known.map(k => sphOf(k) / eff(k) / 24);
@@ -645,6 +652,7 @@ function trainsCard(){
     <div class="chase" style="margin:8px 0 0"><input id="addplayer" list="ownerNames" placeholder="${esc(t('apAdd'))}" aria-label="${esc(t('apAdd'))}" style="width:18rem" autocomplete="off"><datalist id="ownerNames">${[...new Set(LOTS.map(l => l.who))].filter(u => u && u !== '?' && !GROUP.includes(u)).sort().map(u => `<option value="${esc(u)}">`).join('')}</datalist><input id="adddiscord" placeholder="${esc(t('apDiscord'))}" aria-label="${esc(t('apDiscord'))}" style="width:16rem" autocomplete="off"><button type="button" class="btn small" data-act="scanplayer"${SCANBUSY ? ' disabled' : ''}>${esc(t('apScan'))}</button></div>
     ${Object.keys(tr.links || {}).length ? `<div class="chase"><span class="muted">${esc(t('apLinksH'))}:</span>${Object.entries(tr.links).map(([u, d]) => `<span class="tag">${esc(nameOf(u))} → ${esc(d)}<button type="button" data-act="unlink" data-v="${esc(u)}" aria-label="${esc(t('apUnlink'))} ${esc(nameOf(u))}">✕</button></span>`).join('')}</div>` : ''}
     <p class="hint" style="margin:0 0 6px">${esc(t('apN'))}</p>${SCANMSG ? `<p class="small" style="margin:4px 0 8px"><b>${esc(SCANMSG)}</b></p>` : ''}
+    ${ROAD && !tr.big ? `<label class="chk" style="margin:0 0 6px"><input type="checkbox" id="roadonly"${ROADONLY ? ' checked' : ''}> ${esc(t('rdOnly'))}</label>` : ''}
     ${tbl([[''], [t('cStruct')], [t('cGround'), 'n'], [t('cSph'), 'n'], [t('cCap'), 'n'], [t('cOn')]], rows)}
     <div class="chase" style="margin:10px 0 0"><input id="tadd" list="structNames" placeholder="${esc(t('tAdd'))}" aria-label="${esc(t('tAdd'))}" style="width:18rem"><datalist id="structNames">${Object.values(FP).filter(f => !isHome(f)).map(f => f.name).sort().map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
     <div class="sum">${esc(sum)}</div>
@@ -855,7 +863,7 @@ function roadCard(){
   const el = document.getElementById('road');
   if(!el) return;
   if(!ROAD || !LOTS.length){ el.innerHTML = ''; return; }
-  const keyOfName = n => { const e = Object.entries(FP).find(([, f]) => f.name === n); return e ? e[0] : key(n); };
+  const keyOfName = keyOfStructure;
   const nameFor = i => TRAINS[i].name || t('tTrain', {n:i + 1});
   // where a structure is in the trains: placed builds (and how many are built, from the live reading) or just ticked
   const where = k => TRAINS.map((tr, i) => {
@@ -1190,6 +1198,7 @@ function wire(){
     if(cf != null){ PLAN.adds[+cf].c = e.target.checked; savePlan(); planCard(); }
     if(e.target.id === 'tchan'){ TRAINS[TI].chan = e.target.value.replace(/\D/g, ''); saveTrains(); trainsCard(); dashCard(); }
     if(e.target.id === 'tbph' || e.target.id === 'tbpc'){ TRAINS[TI][e.target.id === 'tbph' ? 'bph' : 'bpc'] = e.target.value.trim().slice(0, 40); saveTrains(); }
+    if(e.target.id === 'roadonly'){ ROADONLY = e.target.checked; store.set('rut:blueprint:roadonly', ROADONLY); trainsCard(); }
     if(e.target.id === 'tmode'){ TRAINS[TI].big = e.target.value === '1'; saveTrains(); trainsCard(); }
     if(e.target.id === 'tadd'){
       const hit = Object.entries(FP).find(([, f]) => !isHome(f) && f.name.toLowerCase() === e.target.value.trim().toLowerCase());
