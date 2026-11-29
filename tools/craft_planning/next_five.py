@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = sys.argv[1]
 CITY = int(sys.argv[2]) if len(sys.argv) > 2 else 32
 OUT = sys.argv[3] if len(sys.argv) > 3 else DATA
-NO_SITE = {'Golden Record', 'Invisible Cloak', 'Jade Dragon', 'Meteorite', 'Skeleton Key'}
+NO_SITE = set()   # troves without a known craft site are simply not craftable here (they have no entry in craft-sites.json)
 NO_SITE |= {x for x in os.environ.get('SKIP', '').split(',') if x}   # SKIP='Telescope,Scepter': leave these out of the ranking
 NO_BINOCULARS = bool(os.environ.get('NO_BINOCULARS'))   # NO_BINOCULARS=1: leave out every trove that still needs Binoculars (only the balloon event gives them); run with STOCK_DELTA='{"Binoculars":-1}' so the one you hold is not counted
 

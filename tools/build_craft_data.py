@@ -70,7 +70,7 @@ def main(sessions):
     # crafts the sources above do not show but Rockdrigo has done
     sites[('Chisel Set', key([('Iron Ore', 2), ('Twine', 1)]))].update({'art gallery': 'seen', 'art museum': 'seen'})
     sites[('Holiday Ham', key([('Pork', 5), ('Honey', 5), ('Hooray', 5)]))].update({'community center': 'seen'})
-    NO_SITE = {'Golden Record', 'Invisible Cloak', 'Jade Dragon', 'Meteorite', 'Skeleton Key'}   # no structure is known to craft these
+    NO_SITE = set()   # troves forced to count as having no site; none now (the five old ones were added to craft-sites.json on 2026-11-29)
     troves = {}
     for name in sorted(versions):
         out = []
