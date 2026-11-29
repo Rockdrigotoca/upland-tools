@@ -134,6 +134,7 @@ Site.register({
     tNew:'＋ New train', tName:'Train name', tSpark:'Spark per rider', tRiders:'Riders', tDel:'Delete this train', tTrain:'Train {n}',
     cGives:'Adds', cGround:'Ground', cSph:'Spark hours', cCap:'Takes up to', cOn:'On this train', spk:'{n} spark', days:'{n} days', tOver:'over its limit: only {n} of the {m} spark count', tUnk:'spark hours unknown', tDone:'already planned',
     tSum:'{k} rounds of {r} builds: {n} builds one after another, {h} spark hours, about {a} days. Start all the builds of a round on the same day with the minimum spark; the train’s {s} spark per rider sits on one build at a time and moves on as each one finishes.',
+    pushStale:'This train changed since the last push: Sir Quailbert still has the old order. Push it again so he announces the right build.',
     pushBtn:'Push this train to Discord', pushOk:'Pushed: {n} builds. Sir Quailbert announced it in the channel and will announce each restake.', pushFail:'The push failed ({why}). Open the link from /train plan in that channel again.', pushNoPost:'The plan was saved, but Discord would not let me post: {why}. If the channel is private, add Sir Quailbert to it (Edit Channel → Permissions → Add members or roles), then push again.', pushBusy:'Pushing…', pushNoKey:'To push this train, run /train plan in its Discord channel and open the link it gives you.', pushNoPlan:'Put this train on the map first.',
     tDrawn:'Round 1 order, drawn at random: {names}.',
     rdOnly:'Show only the roadmap structures (untick to see the full short list)', rdRow:'Roadmap row {n}', rdAltRow:'Alternative for roadmap row {n}',
@@ -187,6 +188,7 @@ Site.register({
     tNew:'＋ Tren nuevo', tName:'Nombre del tren', tSpark:'Spark por pasajero', tRiders:'Pasajeros', tDel:'Borrar este tren', tTrain:'Tren {n}',
     cGives:'Agrega', cGround:'Terreno', cSph:'Horas de spark', cCap:'Admite hasta', cOn:'En este tren', spk:'{n} spark', days:'{n} días', tOver:'pasa su límite: solo cuentan {n} de los {m} spark', tUnk:'horas de spark desconocidas', tDone:'ya está en el plan',
     tSum:'{k} rondas de {r} construcciones: {n} construcciones una tras otra, {h} horas de spark, unos {a} días. Empiecen todas las construcciones de una ronda el mismo día con el spark mínimo; los {s} spark del tren por pasajero están en una a la vez y pasan a la siguiente cuando termina cada una.',
+    pushStale:'Este tren cambió desde el último envío: Sir Quailbert todavía tiene el orden anterior. Súbelo otra vez para que anuncie la construcción correcta.',
     pushBtn:'Subir este tren a Discord', pushOk:'Subido: {n} construcciones. Sir Quailbert lo anunció en el canal y avisará cada vez que haya que mover el spark.', pushFail:'No se pudo subir ({why}). Vuelve a abrir el enlace de /train plan en ese canal.', pushNoPost:'El plan se guardó, pero Discord no me dejó publicar: {why}. Si el canal es privado, agrega a Sir Quailbert (Editar canal → Permisos → Agregar miembros o roles) y sube el plan otra vez.', pushBusy:'Subiendo…', pushNoKey:'Para subir este tren, usa /train plan en su canal de Discord y abre el enlace que te da.', pushNoPlan:'Primero pon este tren en el mapa.',
     tDrawn:'Orden de la ronda 1, sorteado al azar: {names}.',
     bpH:'Blueprints de', bpC:'Organizar la tarifa con', bpN:'Se muestra a los pasajeros cuando se unen al tren en Discord: con los blueprints de quién construye este tren (los miembros pagan una tarifa con descuento) y quién lo organiza. Deja ambos vacíos para no decir nada.',
@@ -661,6 +663,7 @@ function trainsCard(){
     <div class="row" style="margin-top:6px"><button type="button" class="btn small" data-act="replacefuture">${esc(t('tReplace'))}</button><span class="small muted">${esc(t('tReplaceN'))}</span></div>
     <div class="row" style="margin-top:6px"><select id="redrawsel" aria-label="${esc(t('tRedrawPick'))}"><option value="">${esc(t('tRedrawPick'))}</option>${tr.riders.map(u => `<option value="${esc(u)}">${esc(nameOf(u))}</option>`).join('')}</select><button type="button" class="btn small" data-act="redraw">${esc(t('tRedraw'))}</button><span class="small muted">${esc(t('tRedrawN'))}</span></div>` : ''}
     ${TMSG ? `<p class="small" style="margin:8px 0 0"><b>${esc(TMSG)}</b></p>` : ''}
+    ${tr.chan && tr.pushedSig && tr.pushedSig !== buildSig(tr) ? `<div class="note" style="margin-top:8px;border-left:3px solid #d97706;padding-left:8px">${esc(t('pushStale'))}</div>` : ''}
     ${tr.chan ? `<div class="row" style="margin-top:8px"><button type="button" class="btn small primary" data-act="pushtrain"${PUSHMSG === t('pushBusy') ? ' disabled' : ''}>${esc(t('pushBtn'))}</button></div>` : ''}
     ${PUSHMSG ? `<p class="small" style="margin:8px 0 0"><b>${esc(PUSHMSG)}</b></p>` : ''}`;
   roadCard();
@@ -841,6 +844,7 @@ async function scanPlayer(raw, discord){
 }
 // ---------- the trains at a glance, with the build in progress read from Upland ----------
 const trainBuilds = tr => trainItems(tr).map(q => { const l = BYID.get(q.id); return {seq:q.seq, round:q.r, rider:l.who, structure:FP[q.k].name, address:l.addr, prop_id:l.id, cap:capOf(q.k)}; });   // cap: the most spark the structure takes, so the bot can split the train's spark
+function buildSig(tr){ try{ return JSON.stringify(trainBuilds(tr).map(b => [b.seq, b.round, b.rider, b.structure, b.prop_id])); }catch(e){ return tr.pushedSig; } }   // while the data is still loading: no difference   // what the bot has after a push; a difference means the page is ahead of the bot
 async function pushTrain(){
   const tr = TRAINS[TI], pk = tr.chan && PUSHKEYS[tr.chan], builds = trainBuilds(tr);
   if(!pk) { PUSHMSG = t('pushNoKey'); trainsCard(); return; }
@@ -849,6 +853,7 @@ async function pushTrain(){
   try{
     const r = await fetch(pk.api + '/plan/push', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({channel:tr.chan, key:pk.key, name:tr.name || t('tTrain', {n:TI + 1}), spark:tr.spark, blueprint:{holder:bpName(bpOf(tr).holder), contact:bpName(bpOf(tr).contact)}, links:Object.entries(tr.links || {}).map(([rider, discord]) => ({rider, discord})), builds})});
     const j = await r.json().catch(() => ({}));
+    if(r.ok){ tr.pushedSig = buildSig(tr); saveTrains(); }
     PUSHMSG = r.ok ? (j.posted === false ? t('pushNoPost', {why:j.postError || 'unknown'}) : t('pushOk', {n:j.builds ?? builds.length})) + (j.links && j.links.ok.length ? t('pushLinked', {names:j.links.ok.map(nameOf).join(', ')}) : '') + (j.links && j.links.failed.length ? t('pushUnlinked', {names:j.links.failed.map(nameOf).join(', ')}) : '') : t('pushFail', {why:j.error || r.status});
   }catch(e){ PUSHMSG = t('pushFail', {why:'network'}); }
   trainsCard();
