@@ -102,6 +102,8 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;pa
 .mid{font-size:.95rem;color:var(--mute);text-align:center}
 kbd{font:inherit;font-size:.8rem;border:2px solid var(--line);border-radius:.3rem;padding:0 .35rem;background:var(--bg)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.mk{border-bottom:1px dashed var(--line);padding:.45rem 0}.mk:last-child{border-bottom:0}.mkh{display:flex;gap:.6rem;align-items:center}.mkh b{flex:1}.mkh .n{font-variant-numeric:tabular-nums}.mkn{font-size:.85rem;color:var(--mute)}.mkv{font-size:.92rem;margin-top:.15rem}.mkv.no{color:var(--amber,#E69F00)}.neg{color:var(--amber,#E69F00)}.bk{font-size:.88rem;margin-top:.25rem;padding:.25rem .5rem;border-left:4px solid #56B4E9;border-radius:6px;background:rgba(86,180,233,.12)}
+.row{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.row input{font:inherit;color:inherit;background:var(--card,transparent);border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem}
 .kv{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px dashed var(--line);padding:.25rem 0}
 .empty{color:var(--mute)}
 @media (max-width:1100px){ main{display:block;overflow:auto} .col{display:block;overflow:visible;margin-bottom:1rem} .col>*{margin-bottom:.8rem} html{font-size:17px} }
@@ -159,12 +161,63 @@ function overview(){
       <li>Use <kbd>←</kbd> <kbd>→</kbd> to move. Crafts are in order: later stops use what earlier stops make.</li>
     </ul></div></div>
     <div class="col"><div class="card"><h2>New troves this session</h2><ul>${unl}</ul></div>
-    ${DATA.next5?`<div class="card"><h2>After this</h2><p style="margin:.2rem 0">What the next 5 troves still need once this session is done: <b>${DATA.next5.rank.map(esc).join(', ')}</b>.</p><button class="nav" style="font-size:1rem;padding:.4rem 1rem" onclick="go(PAGES.findIndex(p=>p.t==='next'))">Open the next 5</button></div>`:''}<div class="card"><h2>Fallbacks</h2><p style="margin:.2rem 0">Every card has a <b>Copy address</b> button, two <b>fallback properties</b> with their own copy buttons, and, when a property has several structures, another property for each structure. Howard Beach is never used.</p></div></div>
+    ${DATA.next5?`<div class="card"><h2>After this</h2><p style="margin:.2rem 0">What the next 5 troves still need once this session is done: <b>${DATA.next5.rank.map(esc).join(', ')}</b>.</p><button class="nav" style="font-size:1rem;padding:.4rem 1rem" onclick="go(PAGES.findIndex(p=>p.t==='next'))">Open the next 5</button></div>`:''}</div>
     <div class="col"><div class="card"><h2>Your balance, checked</h2><ul style="margin:.2rem 0;padding-left:1.1rem;font-size:.9rem">
       <li>Checked against the balance you sent after the last hunt: ${META.val.total} troves found.</li>
       ${Object.keys(META.assumed||{}).length?`<li class="warnline"><b>⚠ Assumed, not yours yet:</b> ${Object.entries(META.assumed).map(e=>e[1]+' × '+esc(e[0])).join(', ')}. The page counts these as if you held them. The craft that uses them says "counts … you still need to find". Do not do it until you have found them.</li>`:''}
       <li>Everything else is covered by what you hold now, in this order.</li>
       <li>Used up at the end: ${META.val.tight.slice(0,8).map(t=>esc(t[0])+' '+t[1]+'→'+t[2]).join(', ')}.</li></ul></div><div class="card"><h2>After the whole session</h2><p class="empty" style="font-size:.85rem;margin:.2rem 0">What changes in your stock (you have → you will have). A 0 is used up. Troves you hold only 1 of are marked ◆: they are used as ingredients, and they stay counted as found.</p>${META.final.map(d=>`<div class="kv"><span>${d[1]===1&&d[2]===0?'◆ ':''}${esc(d[0])}</span><b>${d[1]} → ${d[2]}${d[2]===0?' (used up)':''}</b></div>`).join('')}</div></div></div>`;
+}
+
+
+// ---- what you will have, what the rest of the plan needs, and what drops changed ----
+const ADJK = KEY+'-adj'; let adj = []; try{ adj = JSON.parse(localStorage.getItem(ADJK)||'[]'); }catch(e){}
+function saveAdj(){ try{ localStorage.setItem(ADJK, JSON.stringify(adj)); }catch(e){} }
+const INIT = {}, FLOW = (()=>{ const M={}, out=[]; STOPS.forEach(st=>{ st.groups.forEach(g=>g.steps.forEach(s=>{
+    s.need.forEach(x=>{ if(M[x[0]]===undefined){ M[x[0]]=x[2]; INIT[x[0]]=x[2]; } M[x[0]]-=x[1]; });
+    if(M[s.item]===undefined){ M[s.item]=s.hold; INIT[s.item]=s.hold; } M[s.item]+=s.count; })); out.push(Object.assign({},M)); }); return out; })();
+function adjUpTo(item,n){ return adj.filter(a=>a.item===item&&a.n<=n).reduce((t,a)=>t+a.q,0); }
+function haveAfter(i,item){ const f=FLOW[i][item]; return (f===undefined?0:f)+adjUpTo(item,STOPS[i].n); }
+function haveBefore(i,item){ const f=i===0?INIT[item]:(FLOW[i-1][item]!==undefined?FLOW[i-1][item]:INIT[item]); return (f===undefined?0:f)+adjUpTo(item,i===0?0:STOPS[i-1].n); }
+function demandAfter(i){ const D={}; for(let j=i+1;j<STOPS.length;j++) STOPS[j].groups.forEach(g=>g.steps.forEach(s=>s.need.forEach(x=>{ D[x[0]]=(D[x[0]]||0)+x[1]; })));
+  const bd=(DATA.next5&&DATA.next5.demand)||{}; for(const k in bd) D[k]=(D[k]||0)+bd[k]; return D; }
+function addAdj(n,item,q){ if(!item||!q) return; adj.push({n:n,item:item,q:q}); saveAdj(); keepScroll(); }
+function delAdj(k){ adj.splice(k,1); saveAdj(); keepScroll(); }
+function keepScroll(){ const m=document.getElementById('main'); const cols=[...m.querySelectorAll('.col')].map(c=>c.scrollTop); const ms=m.scrollTop, ws=window.scrollY;
+  render(); const m2=document.getElementById('main'); [...m2.querySelectorAll('.col')].forEach((c,i)=>{c.scrollTop=cols[i]||0;}); m2.scrollTop=ms; window.scrollTo(0,ws); }
+function addFromBox(n){ const name=document.getElementById('adjName').value.trim(); const q=parseInt(document.getElementById('adjQty').value)||1;
+  const names=META.items||[]; const hit=names.find(x=>x.toLowerCase()===name.toLowerCase()); if(!hit){ document.getElementById('adjName').style.borderColor='var(--red)'; return; } addAdj(n,hit,q); }
+const q1 = s => encodeURIComponent(s);
+function moreCard(st){
+  const i = st.n-1, D = demandAfter(i), made = {};
+  st.groups.forEach(g=>g.steps.forEach(s=>{ (made[s.item]=made[s.item]||[]).push(s); }));
+  const rows = Object.keys(made).map(item=>{
+    const steps=made[item], have=haveAfter(i,item), need=D[item]||0, spare=have-need;
+    let cap=Infinity, lim='';
+    steps.forEach(s=>s.need.forEach(x=>{ const per=x[1]/s.count; const sp=haveAfter(i,x[0])-(D[x[0]]||0); const c=Math.max(0,Math.floor(sp/per+1e-9)); if(c<cap){ cap=c; lim=x[0]; } }));
+    if(cap===Infinity) cap=0;
+    const bk=(META.bank||{})[item];
+    let verdict, cls;
+    if(spare<0){ const k=-spare; cls='no'; verdict = cap>=k ? `<b>Yes:</b> make ${k} more (you can make up to ${cap}).` : `<b>Short ${k}.</b> You can only make ${cap} more; ${esc(lim)} is the limit.`; }
+    else if(spare===0){ cls='ok'; verdict='<b>Exactly enough.</b> Nothing to spare.'; }
+    else { cls='ok'; verdict=`<b>No:</b> ${spare} spare, nothing else in the plan needs it.`; }
+    const capLine = (cap>0 && spare>=0) ? `<div class="mkn">Spare ingredients allow up to <b>${cap}</b> more (limit: ${esc(lim)}).</div>` : '';
+    let bank='';
+    if(bk){ const T=bk[1]; const lv=bk[0]; const needMore=Math.max(0,T-spare);
+      if(spare>=T) bank=`<div class="bk">Bank level ${lv+1} needs ${T}. You have ${spare} spare: you can bank it now.</div>`;
+      else if(needMore<=cap && cap>0) bank=`<div class="bk">Bank level ${lv+1} needs ${T}. Make ${needMore} more (you can make up to ${cap}, limit ${esc(lim)}) and you can bank it.</div>`;
+      else if(spare*2>=T) bank=`<div class="bk">Bank level ${lv+1} needs ${T}. You have ${spare} spare and can make ${cap} more: ${needMore-cap} short.</div>`; }
+    return `<div class="mk"><div class="mkh"><b>${esc(item)}</b><span class="n">${haveBefore(i,item)} → ${have}</span><button class="cp" onclick="addAdj(${st.n},decodeURIComponent('${q1(item)}'),1)" title="I got one extra">+1</button></div>
+      <div class="mkn">Needed later: ${need} · spare: <b class="${spare<0?'neg':''}">${spare}</b></div><div class="mkv ${cls}">${verdict}</div>${capLine}${bank}</div>`;
+  }).join('');
+  return `<div class="card"><h2>Make more?</h2><div class="empty" style="font-size:.8rem;margin:0 0 .4rem">Have → after this stop. "Needed later" is what the rest of the route and the next troves still use.</div>${rows||'<div class="empty">Nothing is made here.</div>'}${(st.skip||[]).length?`<div class="avoid" style="margin-top:.5rem"><span class="x">✗ Do not craft here:</span> ${st.skip.map(k=>esc(k.item)+' (burns '+k.burns.map(esc).join(', ')+')').join('; ')}.</div>`:''}</div>`;
+}
+function adjCard(st){
+  const list = adj.map((a,k)=>`<div class="kv"><span>${esc(a.item)} <span class="empty">at stop ${a.n}</span></span><b>${a.q>0?'+':''}${a.q} <button class="cp" onclick="delAdj(${k})">remove</button></b></div>`).join('');
+  return `<div class="card"><h2>Something dropped?</h2>
+    <div class="empty" style="font-size:.8rem;margin:0 0 .4rem">Search the item, enter how many you got extra (a minus if you got fewer), and press Add. The numbers update from this stop on.</div>
+    <div class="row"><input id="adjName" list="itemlist" placeholder="Search an item" style="flex:1;min-width:8rem"><input id="adjQty" type="number" value="1" style="width:4.5rem"><button class="cp" onclick="addFromBox(${st.n})">Add</button></div>
+    <datalist id="itemlist">${(META.items||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>${list?'<div style="margin-top:.5rem">'+list+'</div>':''}</div>`;
 }
 
 function stopView(st){
@@ -178,20 +231,18 @@ function stopView(st){
       <span class="chip fee">${st.own?'Free':'Send fee '+(st.fee==null?'?':st.fee)+' UPX'}</span></div>
       <div class="pid" onclick="copyId(this)" title="Click to copy">${esc(st.pid)}</div>
     </div>
-    <div class="card"><h2>If it is not found: 2 fallbacks</h2>${(st.alts||[]).map(a=>`<div class="fb"><b>${esc(a.addr)}</b>, ${esc(a.hood)} · ${a.fee==null?'fee ?':a.fee+' UPX'}${cpBtn(fullAddr(a.addr),'Copy')} ${Object.entries(a.links||{}).map(([k,u])=>recipeLink(u,k,true)).join(' ')}<div class="why">${a.full?'● has every structure you need here':'◐ only has: '+a.covers.map(esc).join(', ')}</div></div>`).join('')||'<div class="empty">No other property found.</div>'}<div class="empty" style="font-size:.78rem;margin-top:.4rem">Use it for the same crafts in the same order. A recipe may differ, so read it first.</div></div>
     <div class="card"><h2>Structures here</h2><div>${kinds}</div><div class="empty" style="font-size:.8rem">★ = you craft here</div></div>
     <div class="card"><h2>Total at this stop</h2><div class="big" style="font-size:1.6rem">${st.groups.reduce((a,g)=>a+g.steps.reduce((b,s)=>b+s.count,0),0)} crafts</div>
       <div class="empty" style="font-size:.85rem">${st.groups.length} structure${st.groups.length>1?'s':''}</div></div></div>`;
   let mid = '<div class="col">';
   st.groups.forEach((g,gi)=>{
-    if(g.alts&&g.alts.length&&st.groups.length>1) mid += `<div class="alt"><b>${esc(g.kind)}</b> elsewhere: ${g.alts.map(a=>`<span>${esc(a.addr)} (${esc(a.hood)}, ${a.fee==null?'?':a.fee+' UPX'}) ${cpBtn(fullAddr(a.addr),'Copy')} ${Object.entries(a.links||{}).map(([k,u])=>recipeLink(u,k,true)).join(' ')}</span>`).join(' ')}</div>`;
     g.steps.forEach((s,si)=>{
       const cid=id(st.n,gi,si), done=!!checks[cid];
       const ps = s.purposes||[s.purpose];
       const isNew = ps.includes('unlock '+s.item);
       const forWhat = ps.filter(p=>p.startsWith('unlock')&&p.slice(7)!==s.item).map(p=>p.slice(7));
-      const tag = (isNew?`<span class="tag unlock">NEW TROVE</span> `:'') + (forWhat.length?forWhat.map(f=>`<span class="tag need">for ${esc(f)}</span>${cpBtn(f,'Copy')} `).join(''):'') + (ps.some(p=>!p.startsWith('unlock'))?`<span class="tag bank">BANK → level up</span>`:'');
-      const ing = s.need.map(x=>{const after=x[2]-x[1]; const low=after<=2; return `<div class="ing ${low?'low':''}"><b>${x[1]} × ${esc(x[0])}</b> ${cpBtn(x[0],'Copy')}<div class="nums">you have ${x[2]} → ${after} left${low?' ⚠':''}${(META.assumed&&META.assumed[x[0]])?' <b>(counts '+META.assumed[x[0]]+' you still need to find)</b>':''}</div></div>`;}).join('');
+      const tag = (isNew?`<span class="tag unlock">NEW TROVE</span> `:'') + (forWhat.length?forWhat.map(f=>`<span class="tag need">for ${esc(f)}</span> `).join(''):'') + (ps.some(p=>!p.startsWith('unlock'))?`<span class="tag bank">BANK → level up</span>`:'');
+      const ing = s.need.map(x=>{const after=x[2]-x[1]; const low=after<=2; return `<div class="ing ${low?'low':''}"><b>${x[1]} × ${esc(x[0])}</b><div class="nums">you have ${x[2]} → ${after} left${low?' ⚠':''}${(META.assumed&&META.assumed[x[0]])?' <b>(counts '+META.assumed[x[0]]+' you still need to find)</b>':''}</div></div>`;}).join('');
       const alts = s.alts.map(a=>`<div class="avoid"><span class="x">✗ Avoid</span> if it shows <b>${ver(a.ver)}</b>${a.warn.length?` — it would use ${a.warn.map(esc).join(', ')} that you need`:' — works, but it is not the recipe this plan counted'}.</div>`).join('');
       mid += `<div class="step ${done?'done':''}"><div class="top"><input type="checkbox" ${done?'checked':''} onchange="tick('${cid}',this.checked)"><div style="flex:1">
         <div class="title">${s.count>1?s.count+' × ':''}${esc(s.item)} ${cpBtn(s.item,'Copy name')}</div>
@@ -203,11 +254,7 @@ function stopView(st){
     });
   });
   mid += '</div>';
-  let right = '<div class="col">'+`<div class="card"><h2>Troves you make here: you have → after</h2>${(st.delta||[]).filter(d=>st.groups.some(g=>g.steps.some(s=>s.item===d[0]))).map(d=>`<div class="kv"><span>${esc(d[0])}</span><b>${d[1]} → ${d[2]}${d[2]===0?' (used up)':''}</b></div>`).join('')||'<div class="empty">No change.</div>'}</div>`+'<div class="card"><h2>Do not craft here</h2>';
-  right += st.skip.length ? st.skip.map(k=>`<div class="avoid"><span class="x">✗ ${esc(k.item)}</span> <span class="empty">(${ver(k.ver)})</span><br>burns ${k.burns.map(esc).join(', ')}</div>`).join('') : '<div class="empty">Nothing risky offered here.</div>';
-  right += '</div>';
-  const bonusKeys = Object.keys(st.bonus||{});
-  right += `<div class="card"><h2>Bonus drops</h2>` + (bonusKeys.length ? bonusKeys.map(t=>`<div class="warn"><b>${esc(t)}</b> can drop as a bonus when you craft at the ${st.bonus[t].map(esc).join(', ')} here (about 2 in 100 crafts).</div>`).join('') : '<div class="empty">No short ingredient drops here.</div>') + '</div></div>';
+  const right = '<div class="col">'+moreCard(st)+adjCard(st)+'</div>';
   return left+mid+right;
 }
 

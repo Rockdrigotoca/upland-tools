@@ -21,6 +21,8 @@ DATA = sys.argv[1]
 CITY = int(sys.argv[2]) if len(sys.argv) > 2 else 32
 OUT = sys.argv[3] if len(sys.argv) > 3 else DATA
 NO_SITE = {'Golden Record', 'Invisible Cloak', 'Jade Dragon', 'Meteorite', 'Skeleton Key'}
+NO_SITE |= {x for x in os.environ.get('SKIP', '').split(',') if x}   # SKIP='Telescope,Scepter': leave these out of the ranking
+NO_BINOCULARS = bool(os.environ.get('NO_BINOCULARS'))   # NO_BINOCULARS=1: leave out every trove that still needs Binoculars (only the balloon event gives them); run with STOCK_DELTA='{"Binoculars":-1}' so the one you hold is not counted
 
 # reuse the planner's loading code (balance, recipes, craft sites) up to the point where it reads its targets
 src = open(os.path.join(HERE, 'plan_city_session.py')).read().split('TARGETS=TARGETS_ARG')[0]
@@ -120,6 +122,8 @@ for t in cand:
     miss, crafts, raw, by = describe(t, after, CITY)
     qmiss, qcr, _, _ = describe(t, after, 4)
     rows.append((sum(miss.values()), len(crafts), t, miss, crafts, raw, by, qmiss))
+if NO_BINOCULARS:
+    rows = [r for r in rows if 'Binoculars' not in r[3] and 'Binoculars' not in r[7]]
 rows.sort(key=lambda r: (r[0], r[1], r[2]))
 top = rows[:15]
 
@@ -127,6 +131,7 @@ top = rows[:15]
 shared = collections.Counter(after)
 comb_need = collections.Counter()
 comb_miss = collections.Counter()
+demand = collections.Counter()   # everything the five will take as an ingredient, from stock or from crafts (shared stock, in rank order)
 who = collections.defaultdict(list)
 for r in top[:5]:
     st = collections.Counter(shared)
@@ -141,6 +146,7 @@ for r in top[:5]:
         for x, q in v:
             need[x] += q
     for x, q in need.items():
+        demand[x] += q
         if q - made[x] > 0:
             comb_need[x] += q - made[x]
             who[x].append(r[2])
@@ -171,7 +177,7 @@ for i, (nm, nc, t, miss, crafts, raw, by, qmiss) in enumerate(top):
                   'miss': dict(miss), 'qmiss': sum(qmiss.values()), 'qmissItems': dict(qmiss), 'ingredients': ing,
                   'chain': [[item, e['n'], e['at'], e['ver']] for item, e in by], 'competes': comp})
 
-d['next5'] = {'rank': [c['name'] for c in cards[:5]], 'combined': combined, 'cards': cards, 'city': CITY,
+d['next5'] = {'rank': [c['name'] for c in cards[:5]], 'combined': combined, 'demand': dict(demand), 'cards': cards, 'city': CITY,
               'basis': 'stock after the session: %d troves, %d items changed by the plan' % (meta['val']['total'] + len(unlocked), len(meta['final']))}
 json.dump(d, open(OUT, 'w'), ensure_ascii=False)
 print('next five:', d['next5']['rank'])
