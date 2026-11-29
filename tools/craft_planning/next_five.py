@@ -52,7 +52,7 @@ KEYS = {CITY: keys_for(CITY), 4: keys_for(4)}
 
 
 def sites(item, v, city):
-    if item == 'Compass' and any(x == 'Binoculars' for x, _ in v):
+    if item in ('Compass', 'World Map') and any(x == 'Binoculars' for x, _ in v):   # the Binoculars versions are only alternatives to the Planetarium / Science Museum ones
         return {}
     return {k: e for k, e in SITES.get((item, v), {}).items() if k in KEYS[city]}
 
