@@ -98,6 +98,10 @@ else:
 print('crafts',len(PLAN))
 # 2) properties
 OWN=None
+OWNSET=set()   # OWN_FILE=data/helper/own/<user>/<city>.json: every property you own is a free stop
+if os.environ.get('OWN_FILE'): OWNSET={v[0] for v in json.load(open(os.environ['OWN_FILE']))['stops'].values()}
+GROUPS=bool(os.environ.get('ORDER_GROUPS'))   # ORDER_GROUPS=1: stops in this order: your own properties, then the QUAILWOOD ones, then the rest
+grp=lambda p:0 if p['pid'] in OWNSET else (1 if p['hood']==os.environ.get('FIRST_HOOD','QUAILWOOD') else 2)
 props={}
 STAND={a['pid']:a['use'] for a in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),'data/troves/avoid.json')))['avoid']}   # never chosen as a stop
 for p in q['props']:
@@ -122,8 +126,9 @@ def scoreP(p,idxs):
     if not gain: return 0
     usedk=len(ks); noise=len(p['kinds'])-usedk
     pen=0   # properties with many structures are welcome: the extension shows each structure's name, so they are easy to find
-    fee=0 if p['pid']==OWN else (fees0.get(p['pid']) or 40)
+    fee=0 if (p['pid']==OWN or p['pid'] in OWNSET) else (fees0.get(p['pid']) or 40)
     s=gain/(20+fee+pen)
+    if GROUPS and p['pid'] in OWNSET: s*=4   # own properties are free: take them before paid stops that cover the same structures
     if any((p['pid'],k) in VER for k in ks): s*=1.4
     if COVER_SEED: s*=1+0.25*random.Random('%s%s'%(COVER_SEED,p['pid'])).random()   # COVER_SEED=n: a different (still greedy) stop cover; try a few when stops stay unscheduled
     return s
@@ -165,20 +170,23 @@ def sched(order):
     return todo,used,sc,av
 def cost(order):
     todo,used,_,_=sched(order)
-    return (len(todo),len(used),sum(0 if p['pid']==OWN else (fees0.get(p['pid']) or 40) for p in used))
+    return (len(todo),len(used),sum(0 if (p['pid']==OWN or p['pid'] in OWNSET) else (fees0.get(p['pid']) or 40) for p in used))
+SECS=float(os.environ.get('SEARCH_SECS','20'))   # SEARCH_SECS=60: longer search for the stop order
 random.seed(5); bestc=None; t0=time.time()
 base=list(route)
 for it in range(3000):
-    if time.time()-t0>20: break
+    if time.time()-t0>SECS: break
     o=base[:]; random.shuffle(o)
+    if GROUPS: o.sort(key=grp)
     c=cost(o)
     if bestc is None or c<bestc[0]: bestc=(c,o)
 cur=bestc[1]; curc=bestc[0]; t1=time.time()
-while time.time()-t1<20 and len(cur)>1:
+while time.time()-t1<SECS and len(cur)>1:
     o=cur[:]; i=random.randrange(0,len(o)); p=o.pop(i); o.insert(random.randrange(0,len(o)+1),p)
+    if GROUPS: o.sort(key=grp)
     c=cost(o)
     if c<=curc: cur,curc=o,c
-route=cur; print('best order',curc)
+route=cur; print('best order',curc,'groups',[grp(p) for p in route] if GROUPS else '')
 todo,used,sc,final_av=sched(route)
 extra=0
 while todo and extra<8:   # leftovers: extra stops (never a revisit)
@@ -259,7 +267,7 @@ for si,p in enumerate(route):
         if cov: cand.append((-len(cov),(fees_all.get(pid2) if fees_all.get(pid2) is not None else 60),km2(p,pp),pid2,cov))
     cand.sort()
     alts=[{'pid':pid2,'addr':ALLP[pid2]['addr'],'hood':ALLP[pid2]['hood'],'fee':fees_all.get(pid2),'covers':sorted(raw.get(k) or k for k in cov),'full':len(cov)==len(usedn)} for _,_,_,pid2,cov in cand[:2]]
-    out.append({'delta':delta,'nstruct':len(p['raw']),'alts':alts,'again':p['pid'] in seen_pid,'n':si_out,'pid':p['pid'],'addr':p['addr'],'hood':p['hood'],'own':p['pid']==OWN,'fee':0 if p['pid']==OWN else fees_all.get(p['pid']),'kinds':p['raw'],'used':[g['kind'] for g in glist],'groups':glist,'skip':skip[:6],'bonus':bon,'lat':p['lat'],'lng':p['lng']})
+    out.append({'delta':delta,'nstruct':len(p['raw']),'alts':alts,'again':p['pid'] in seen_pid,'n':si_out,'pid':p['pid'],'addr':p['addr'],'hood':p['hood'],'own':(p['pid']==OWN or p['pid'] in OWNSET),'fee':0 if (p['pid']==OWN or p['pid'] in OWNSET) else fees_all.get(p['pid']),'kinds':p['raw'],'used':[g['kind'] for g in glist],'groups':glist,'skip':skip[:6],'bonus':bon,'lat':p['lat'],'lng':p['lng']})
 for o_ in out: pass
 # 4) merge crafts within each stop: dependency-aware, batch same item, stay at a structure
 nb=na=0

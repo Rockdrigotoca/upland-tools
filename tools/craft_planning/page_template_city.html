@@ -144,6 +144,16 @@ const ver = v => v.map(x=>`${x[1]>1?x[1]+' × ':''}${esc(x[0])}`).join(' + ');
 const id = (n,g,s) => `${n}-${g}-${s}`;
 function stopDone(st){ let all=true,any=false; st.groups.forEach((g,gi)=>g.steps.forEach((s,si)=>{any=true; if(!checks[id(st.n,gi,si)]) all=false;})); return any&&all; }
 
+function bankCard(){
+  const B=META.banks; if(!B) return '';
+  const chip=(t,x)=>`<span class="chip ${x||''}">${esc(t)}</span>`;
+  const lv=B.levels.map(b=>`<div class="kv"><span>${esc(b.t)} <span class="empty">level ${b.from} → ${b.from+1}, needs ${b.need}</span></span><b>${b.crafts} crafts</b></div>`).join('');
+  return `<div class="card"><h2>Banking, from spare items</h2>
+    <p class="empty" style="font-size:.85rem;margin:.2rem 0">Only items that nothing in the next 5 needs are used. The cards tagged <b>BANK</b> or <b>FIRST BANK</b> make them. Once you hold the number shown, bank it on the Troves page.</p>
+    ${B.first.length?`<h2 style="margin:.6rem 0 .2rem;font-size:1rem">First time in the bank (${B.first.length})</h2>${B.first.map(b=>chip(b.t+' ('+b.need+')','use')).join('')}`:''}
+    <h2 style="margin:.6rem 0 .2rem;font-size:1rem">Next level (${B.levels.length})</h2>${lv}
+    ${B.now.length?`<h2 style="margin:.6rem 0 .2rem;font-size:1rem">You can bank these right now, no crafting</h2>${B.now.map(b=>chip(b.t+' → level '+(b.from+1)+' (needs '+b.need+')')).join('')}`:''}</div>`;
+}
 function overview(){
   const unl = META.unlocked.map(u=>`<li><b>${esc(u.t)}</b> <span class="empty">— finished at stop ${u.stop}</span></li>`).join('');
   const bank = META.banked.map(b=>`<span class="chip">${esc(b.t)} → level ${b.to}</span>`).join('');
@@ -160,7 +170,7 @@ function overview(){
       <li>Tick each craft when done. Ticks are kept in this browser.</li>
       <li>Use <kbd>←</kbd> <kbd>→</kbd> to move. Crafts are in order: later stops use what earlier stops make.</li>
     </ul></div></div>
-    <div class="col"><div class="card"><h2>New troves this session</h2><ul>${unl}</ul></div>
+    <div class="col">${bankCard()}<div class="card"><h2>New troves this session</h2><ul>${unl||'<li class="empty">None: this route builds toward them.</li>'}</ul></div>
     ${DATA.next5?`<div class="card"><h2>After this</h2><p style="margin:.2rem 0">What the next 5 troves still need once this session is done: <b>${DATA.next5.rank.map(esc).join(', ')}</b>.</p><button class="nav" style="font-size:1rem;padding:.4rem 1rem" onclick="go(PAGES.findIndex(p=>p.t==='next'))">Open the next 5</button></div>`:''}</div>
     <div class="col"><div class="card"><h2>Your balance, checked</h2><ul style="margin:.2rem 0;padding-left:1.1rem;font-size:.9rem">
       <li>Checked against the balance you sent after the last hunt: ${META.val.total} troves found.</li>
@@ -220,6 +230,13 @@ function adjCard(st){
     <datalist id="itemlist">${(META.items||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>${list?'<div style="margin-top:.5rem">'+list+'</div>':''}</div>`;
 }
 
+function bankLine(s,ps){
+  const B=META.banks; if(!B) return '';
+  const p=ps.find(x=>x.startsWith('bank ')||x.startsWith('first ')); if(!p) return '';
+  const it=p.startsWith('bank ')?p.slice(5):p.slice(6), e=B.levels.concat(B.first).find(x=>x.t===it); if(!e||e.have===undefined) return '';
+  const make=e.need+e.res-e.have;
+  return `<div class="mkn" style="margin-top:.35rem"><b>Banking ${esc(it)}:</b> needs ${e.need}. You held ${e.have}${e.res?', and '+Math.min(e.res,e.have)+' of those are kept for the next five':''}, so this route makes ${make}.</div>`;
+}
 function stopView(st){
   const kinds = st.kinds.map(k=>`<span class="chip ${st.used.includes(k)?'use':''}">${st.used.includes(k)?'★ ':''}${esc(k)}</span>`).join('');
   const left = `<div class="col">${cunkBox(DATA.cunk&&DATA.cunk.stops&&DATA.cunk.stops[st.n])}<div class="card">
@@ -241,7 +258,7 @@ function stopView(st){
       const ps = s.purposes||[s.purpose];
       const isNew = ps.includes('unlock '+s.item);
       const forWhat = ps.filter(p=>p.startsWith('unlock')&&p.slice(7)!==s.item).map(p=>p.slice(7));
-      const tag = (isNew?`<span class="tag unlock">NEW TROVE</span> `:'') + (forWhat.length?forWhat.map(f=>`<span class="tag need">for ${esc(f)}</span> `).join(''):'') + (ps.some(p=>!p.startsWith('unlock'))?`<span class="tag bank">BANK → level up</span>`:'');
+      const tag = (isNew?`<span class="tag unlock">NEW TROVE</span> `:'') + (forWhat.length?forWhat.map(f=>`<span class="tag need">for ${esc(f)}</span> `).join(''):'') + ps.filter(p=>p.startsWith('bank ')||p.startsWith('first ')).map(p=>{ const it=p.startsWith('bank ')?p.slice(5):p.slice(6), b=(META.bank||{})[it]; return p.startsWith('first ')?`<span class="tag bank">FIRST BANK${b?' (needs '+b[1]+')':''}</span> `:`<span class="tag bank">BANK ${esc(it)}${b?' → level '+(b[0]+1)+' (needs '+b[1]+')':''}</span> `; }).join('');
       const ing = s.need.map(x=>{const after=x[2]-x[1]; const low=after<=2; return `<div class="ing ${low?'low':''}"><b>${x[1]} × ${esc(x[0])}</b><div class="nums">you have ${x[2]} → ${after} left${low?' ⚠':''}${(META.assumed&&META.assumed[x[0]])?' <b>(counts '+META.assumed[x[0]]+' you still need to find)</b>':''}</div></div>`;}).join('');
       const alts = s.alts.map(a=>`<div class="avoid"><span class="x">✗ Avoid</span> if it shows <b>${ver(a.ver)}</b>${a.warn.length?` — it would use ${a.warn.map(esc).join(', ')} that you need`:' — works, but it is not the recipe this plan counted'}.</div>`).join('');
       mid += `<div class="step ${done?'done':''}"><div class="top"><input type="checkbox" ${done?'checked':''} onchange="tick('${cid}',this.checked)"><div style="flex:1">
@@ -249,6 +266,7 @@ function stopView(st){
         <div class="where">at the <b>${esc(g.kind)}</b> · ${tag} <span class="ev ${s.evidence==='seen'?'seen':'up'}">${s.evidence==='seen'?'● recipe seen in your own crafts':'◆ recipe from UPXLand: check it'}</span></div>
         <div class="recipe">${ing}</div>
         <div class="hold"><b>${esc(s.item)}:</b> you hold <b>${s.hold}</b> now · this plan makes <b>${s.plan_makes}</b> and uses <b>${s.plan_needs-(isNew?1:0)}</b> as an ingredient${isNew?' (the last one is your new trove)':''}</div>
+        ${bankLine(s,ps)}
         <div style="font-size:.9rem;margin-top:.35rem"><b>Expected recipe:</b> ${ver(s.need.map(x=>[x[0],x[1]/s.count]))} → 1 ${esc(s.item)}${s.count>1?' (do it '+s.count+' times)':''}</div>
         ${alts}</div></div></div>`;
     });
