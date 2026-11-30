@@ -55,6 +55,7 @@ main.single{grid-template-columns:1fr}
 .hold{font-size:.88rem;margin-top:.4rem;padding:.3rem .5rem;border-left:4px solid var(--blue);background:var(--bg)}
 .alt{font-size:.85rem;margin-top:.45rem;color:var(--mute)}
 .alt div{margin-top:.2rem}
+.shead{font-size:1.15rem;font-weight:800;margin:.2rem 0 .5rem;padding:.4rem .7rem;border-left:6px solid var(--blue);background:var(--blue-bg);border-radius:.4rem}
 .step{border:2px solid var(--line);border-radius:.7rem;padding:.8rem 1rem;margin-bottom:.8rem;background:var(--panel)}
 .step.done{border-color:var(--blue);background:var(--blue-bg)}
 .step .top{display:flex;gap:.8rem;align-items:flex-start}
@@ -131,7 +132,7 @@ kbd{font:inherit;font-size:.8rem;border:2px solid var(--line);border-radius:.3re
 <script>
 const DATA = __DATA__;
 const META = DATA.meta, STOPS = DATA.stops;
-const PAGES = [{t:'over'}].concat(STOPS.map(s=>({t:'stop',s}))).concat(DATA.next5?[{t:'next'}]:[]).concat([{t:'end'}]);
+const PAGES = [{t:'over'}].concat(STOPS.map(s=>({t:'stop',s}))).concat((DATA.meta&&DATA.meta.banks)||(typeof META!=='undefined'&&META.banks)?[{t:'bank'}]:[]).concat(DATA.next5?[{t:'next'}]:[]).concat([{t:'end'}]);
 const KEY = 'rockdrigo-craft-session-__STAMP__';   // one key per generated page, so ticks from another page never show up here
 let idx = 0, checks = {};
 try{ checks = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ checks = {}; }
@@ -253,6 +254,7 @@ function stopView(st){
       <div class="empty" style="font-size:.85rem">${st.groups.length} structure${st.groups.length>1?'s':''}</div></div></div>`;
   let mid = '<div class="col">';
   st.groups.forEach((g,gi)=>{
+    mid += `<div class="shead">At the ${esc(g.kind)}${g.steps.length?' <span class="empty" style="font-weight:600">· '+g.steps.reduce((a,x)=>a+x.count,0)+' crafts</span>':''}</div>`;
     g.steps.forEach((s,si)=>{
       const cid=id(st.n,gi,si), done=!!checks[cid];
       const ps = s.purposes||[s.purpose];
@@ -306,6 +308,20 @@ function nextView(){
       ${later.length?`<h2 style="margin:1rem 0 0">Further on (not in the list on the left)</h2>${later.map(nxCard).join('')}`:''}</div>`;
 }
 
+function bankView(){
+  const B=META.banks, rows=[];
+  B.first.forEach(b=>rows.push({t:b.t,to:1,need:b.need,when:'after crafting'}));
+  B.levels.forEach(b=>rows.push({t:b.t,to:b.from+1,need:b.need,when:'after crafting'}));
+  const later=new Set(rows.map(r=>r.t));
+  const now=B.now.filter(b=>!later.has(b.t)).map(b=>({t:b.t,to:b.from+1,need:b.need}));
+  const line=(r,k)=>{ const cid='bank-'+k+'-'+r.t, done=!!checks[cid];
+    return `<div class="step ${done?'done':''}" style="padding:.5rem .8rem;margin-bottom:.5rem"><div class="top"><input type="checkbox" ${done?'checked':''} onchange="tick('${cid.replace(/'/g,"\\'")}',this.checked)"><div style="flex:1;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center"><b style="font-size:1.15rem">${esc(r.t)}</b> ${cpBtn(r.t,'Copy name')} <span class="tag unlock">→ level ${r.to}</span> <span>needs <b>${r.need}</b></span></div></div></div>`; };
+  return `<div class="col"><div class="card"><h2>Banking</h2><div class="big">${now.length+rows.length} items to bank</div>
+    <p class="empty" style="font-size:.9rem;margin:.3rem 0">Banking takes the whole amount shown from your stock and moves the item up one level. Do the first list straight away; do the second list once every craft above is done.</p></div>
+    <div class="card"><h2>After the crafts (${rows.length})</h2>${rows.map(r=>line(r,'c')).join('')||'<p class="empty">None.</p>'}</div></div>
+    <div class="col"><div class="card"><h2>Bank right now (${now.length})</h2>${now.map(r=>line(r,'n')).join('')||'<p class="empty">None.</p>'}</div></div>`;
+}
+
 function endView(){
   return `<div class="col">${cunkBox(DATA.cunk&&DATA.cunk.end)}<div class="card"><h2>Session finished</h2><div class="big">Save your results</div>
    <ul><li>Open the Troves page and save the balance HAR (<code>trove_balance.har</code>).</li><li>Export the hunting session JSON from the recorder.</li></ul></div></div>
@@ -314,10 +330,10 @@ function endView(){
 
 function render(){
   const p = PAGES[idx], m = document.getElementById('main');
-  m.className = ''; m.innerHTML = p.t==='over'?overview(): p.t==='stop'?stopView(p.s): p.t==='next'?nextView(): endView();
+  m.className = ''; m.innerHTML = p.t==='over'?overview(): p.t==='stop'?stopView(p.s): p.t==='bank'?bankView(): p.t==='next'?nextView(): endView();
   document.getElementById('back').disabled = idx===0;
   document.getElementById('next').disabled = idx===PAGES.length-1;
-  document.getElementById('mid').innerHTML = (p.t==='over'?'Overview': p.t==='next'?'The next 5': p.t==='end'?'Finish': 'Stop '+p.s.n+' of '+STOPS.length)+' &nbsp; <kbd>←</kbd> <kbd>→</kbd>';
+  document.getElementById('mid').innerHTML = (p.t==='over'?'Overview': p.t==='next'?'The next 5': p.t==='bank'?'Banking': p.t==='end'?'Finish': 'Stop '+p.s.n+' of '+STOPS.length)+' &nbsp; <kbd>←</kbd> <kbd>→</kbd>';
   const pr = document.getElementById('prog'); pr.innerHTML='';
   PAGES.forEach((pg,i)=>{const b=document.createElement('button'); b.className='dot'+(pg.t==='stop'&&stopDone(pg.s)?' done':'')+(i===idx?' cur':''); b.title=pg.t==='stop'?pg.s.addr:pg.t; b.onclick=()=>go(i); pr.appendChild(b);});
   document.getElementById('jump').value = String(idx);
@@ -339,7 +355,7 @@ document.getElementById('back').onclick=()=>go(idx-1);
 document.getElementById('next').onclick=()=>go(idx+1);
 document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key==='PageDown'){go(idx+1);e.preventDefault();} if(e.key==='ArrowLeft'||e.key==='PageUp'){go(idx-1);e.preventDefault();} });
 const jump=document.getElementById('jump');
-PAGES.forEach((pg,i)=>{const o=document.createElement('option'); o.value=i; o.textContent = pg.t==='over'?'Overview':pg.t==='next'?'The next 5':pg.t==='end'?'Finish':pg.s.n+'. '+pg.s.addr; jump.appendChild(o);});
+PAGES.forEach((pg,i)=>{const o=document.createElement('option'); o.value=i; o.textContent = pg.t==='over'?'Overview':pg.t==='next'?'The next 5':pg.t==='bank'?'Banking':pg.t==='end'?'Finish':pg.s.n+'. '+pg.s.addr; jump.appendChild(o);});
 jump.onchange=()=>go(+jump.value);
 [16,20,24].forEach((px,i)=>{document.getElementById('ts'+(i+1)).onclick=()=>{document.documentElement.style.fontSize=px+'px'; try{localStorage.setItem(KEY+'-px',px);}catch(e){}};});
 try{const px=localStorage.getItem(KEY+'-px'); if(px) document.documentElement.style.fontSize=px+'px';}catch(e){}

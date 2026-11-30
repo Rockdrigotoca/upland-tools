@@ -18,6 +18,7 @@ bal = json.load(open(os.path.join(os.path.dirname(os.path.dirname(here)), 'data/
 d.setdefault('meta', {})['bank'] = {i[0]: [i[3], i[4][i[3]]] for i in bal['items'] if i[4] and i[3] < len(i[4])}
 d['meta']['items'] = sorted({i[0] for i in bal['items']} | {r[0] for r in bal['recipes']})
 stamp = time.strftime('%Y%m%d-%H%M%S') + '-' + ''.join(c for c in '-'.join(t['t'] for t in d.get('meta', {}).get('unlocked', [])) if c.isalnum() or c == '-')[:40]
+stamp = os.environ.get('STAMP') or stamp   # STAMP=...: keep the ticks of a page already in use
 import html as _h
 html = open(tpl).read().replace('${CITY}', _h.escape(str(d['meta'].get('city', '')))).replace('__STAMP__', stamp).replace('__DATA__', json.dumps(d, ensure_ascii=False).replace('</', '<\\/'))
 open(out, 'w').write(html)
