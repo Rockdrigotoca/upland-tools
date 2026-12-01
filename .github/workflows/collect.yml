@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Jobs to run now, comma separated: prices, buy, collections, ledger, pulse, structures, fees, reach. Empty = the COLLECTORS variable.'
+        description: 'Jobs to run now, comma separated: prices, buy, collections, swaps, ledger, pulse, structures, fees, reach. Empty = the COLLECTORS variable.'
         default: ''
 
 permissions:
@@ -86,6 +86,22 @@ jobs:
         if: contains(format(',{0},', env.JOBS), ',collections,')
         run: |
           bash tools/commit_data.sh "data: refresh collections" data/collections
+
+      # 3b. The swap plans Sir Quailbert's /swap reads, worked out from the collections just saved: no Upland requests at all.
+      # Also runs alone: gh workflow run Collectors -f only=swaps
+      - uses: actions/setup-node@v4
+        if: contains(format(',{0},', env.JOBS), ',collections,') || contains(format(',{0},', env.JOBS), ',swaps,')
+        with:
+          node-version: '22'
+
+      - name: Swap plans
+        if: contains(format(',{0},', env.JOBS), ',collections,') || contains(format(',{0},', env.JOBS), ',swaps,')
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          git pull -q --rebase
+          node tools/build_swaps.js
+          bash tools/commit_data.sh "data: refresh swap plans" data/swaps
 
       - name: Breather
         run: sleep 30

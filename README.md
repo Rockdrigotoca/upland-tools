@@ -46,7 +46,7 @@ Everything that talks to Upland runs from one workflow, `.github/workflows/colle
 |---|---|---|
 | `prices` | ornament sales, listings and daily price history | about 25 min |
 | `buy` | cheapest properties for sale per collection | 90 min |
-| `collections` | the group's properties and collections | 90 min |
+| `collections` | the group's properties and collections (then `swaps`, which works out the swap plans for Sir Quailbert's /swap from them; no Upland requests) | 90 min |
 
 Switch jobs on or off with a repo variable, no code change:
 

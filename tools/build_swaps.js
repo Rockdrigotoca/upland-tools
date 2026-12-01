@@ -27,7 +27,7 @@ for(const A of members) for(const B of members){
   if(list.length) cands[`${A.user}>${B.user}`] = list;
 }
 const out = {
-  updatedAt: state.updatedAt, built: new Date().toISOString(), fee: E.DEFAULTS.fee, earnPct: E.DEFAULTS.earnPct,
+  updatedAt: state.updatedAt, fee: E.DEFAULTS.fee, earnPct: E.DEFAULTS.earnPct,
   colls: Object.fromEntries(colls.map(c => [c.id, [c.name, c.category, c.amount, c.yield_boost, c.one_time_reward || 0, c.requirements || '']])),
   props: Object.fromEntries([...usedProps].map(id => [id, [propsJson[id].a, propsJson[id].cn || '']])),
   cands
