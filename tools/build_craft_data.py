@@ -76,7 +76,7 @@ def main(sessions):
         out = []
         for ing in versions[name]:
             at = sorted(sites.get((name, key(ing)), {}))
-            if name == 'Compass' and any(x == 'Binoculars' for x, _ in ing):
+            if name in ('Compass', 'World Map') and any(x == 'Binoculars' for x, _ in ing):
                 at = []
             out.append({'ing': [[x, q] for x, q in ing], 'at': at})
         troves[name] = out
