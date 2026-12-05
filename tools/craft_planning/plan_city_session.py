@@ -27,7 +27,7 @@ for b,d in sr.items():
         for v in REC.get(t,[]):
             if sorted(x for x,_ in v)==sorted(names): SITES[(t,v)][norm(b)]='seen'
 def qsites(t,v):
-    if t=='Compass' and any(x=='Binoculars' for x,_ in v): return {}
+    if t in ('Compass','World Map') and any(x=='Binoculars' for x,_ in v): return {}   # keep Binoculars (balloon event only) when another version exists
     return {k:e for k,e in SITES.get((t,v),{}).items() if k in QK}
 ORD={(a,tuple(sorted((x,q) for x,q in ing))):[(x,q) for x,q in ing] for a,ing in json.load(open(ROOT+'data/helper/master.json'))['recipes']}
 def kinds_of(item,v): return set(qsites(item,v))
@@ -280,18 +280,19 @@ for stop in out:
     st2=collections.Counter(start); order=[]; left=units[:]; last=None
     ok=lambda u: all(st2[x]>=qq for x,qq in u[2])
     while left:
-        kinds=collections.Counter(u[0] for u in left if ok(u)); assert kinds,('stuck',stop['n'])
+        made_later={u[1] for u in left}
+        able=[u for u in left if ok(u)]; assert able,('stuck',stop['n'])
+        # finish an ingredient before what is made from it (grapes, then wine bottles, then champagnes), whenever possible
+        ready=[u for u in able if not any(x in made_later for x,_ in u[2])] or able
+        kinds=collections.Counter(u[0] for u in ready)
         k=last if last in kinds else max(kinds,key=lambda z:kinds[z]); last=k
+        u0=next(u for u in ready if u[0]==k); key=(u0[1],u0[2])
         while True:
-            cand=[u for u in left if u[0]==k and ok(u)]
-            if not cand: break
-            key=(cand[0][1],cand[0][2])
-            while True:
-                c=[u for u in left if u[0]==k and (u[1],u[2])==key and ok(u)]
-                if not c: break
-                u=c[0]
-                for x,qq in u[2]: st2[x]-=qq
-                st2[u[1]]+=1; left.remove(u); order.append(u)
+            c=[u for u in left if u[0]==k and (u[1],u[2])==key and ok(u)]
+            if not c: break
+            u=c[0]
+            for x,qq in u[2]: st2[x]-=qq
+            st2[u[1]]+=1; left.remove(u); order.append(u)
     st2=collections.Counter(start); groups=[]
     import copy
     for u in order:

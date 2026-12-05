@@ -1,6 +1,7 @@
 {
  "note": "A property whose visit fee went up, or that is not worth visiting, is replaced by another property that reaches it (within 80 m): its stops stand on `use` instead. Add an entry when that happens.",
  "avoid": [
+    {"pid": "77310386293093", "addr": "", "city": 32, "why": "not minted, cannot be visited (2026-12-03)", "use": {"pid": "77310201743717", "addr": "6167 Reseda Blvd", "lat": 34.1824, "lng": -118.53672, "fee": 25}},
   {
    "pid": "77223379663178",
    "addr": "230 E 6Th St",

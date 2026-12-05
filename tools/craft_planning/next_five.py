@@ -125,7 +125,7 @@ for t in cand:
 if NO_BINOCULARS:
     rows = [r for r in rows if 'Binoculars' not in r[3] and 'Binoculars' not in r[7]]
 rows.sort(key=lambda r: (r[0], r[1], r[2]))
-top = rows[:15]
+top = rows[:max(15, int(os.environ.get('SEQ_N', '5')))]
 
 # combined list for the first five, in rank order, with shared stock
 shared = collections.Counter(after)
@@ -133,11 +133,16 @@ comb_need = collections.Counter()
 comb_miss = collections.Counter()
 demand = collections.Counter()   # everything the five will take as an ingredient, from stock or from crafts (shared stock, in rank order)
 who = collections.defaultdict(list)
-for r in top[:5]:
+seq = {}   # what each of the five still lacks when they are crafted one after the other, sharing the stock
+SEQ_N = int(os.environ.get('SEQ_N', '5'))   # SEQ_N=11: the shared-stock sequence runs over more than the five
+seqinfo = {}
+for r in top[:SEQ_N]:
     st = collections.Counter(shared)
     miss, crafts = plan(r[2], 1, st, 8, (), CITY)
     shared = st
     comb_miss += miss
+    seq[r[2]] = dict(miss)
+    seqinfo[r[2]] = {'crafts': len(crafts), 'units': sum(q for _, v in crafts for _, q in v) - sum(1 for _ in crafts and []), 'stockUsed': 0}
     for x in miss:
         who[x].append(r[2]) if r[2] not in who[x] else None
     made = collections.Counter(i for i, _ in crafts)
@@ -177,7 +182,7 @@ for i, (nm, nc, t, miss, crafts, raw, by, qmiss) in enumerate(top):
                   'miss': dict(miss), 'qmiss': sum(qmiss.values()), 'qmissItems': dict(qmiss), 'ingredients': ing,
                   'chain': [[item, e['n'], e['at'], e['ver']] for item, e in by], 'competes': comp})
 
-d['next5'] = {'rank': [c['name'] for c in cards[:5]], 'combined': combined, 'demand': dict(demand), 'cards': cards, 'city': CITY,
+d['next5'] = {'rank': [c['name'] for c in cards[:5]], 'combined': combined, 'demand': dict(demand), 'seq': seq, 'seqinfo': seqinfo, 'cards': cards, 'city': CITY,
               'basis': 'stock after the session: %d troves, %d items changed by the plan' % (meta['val']['total'] + len(unlocked), len(meta['final']))}
 json.dump(d, open(OUT, 'w'), ensure_ascii=False)
 print('next five:', d['next5']['rank'])

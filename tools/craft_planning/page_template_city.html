@@ -267,7 +267,7 @@ function stopView(st){
         <div class="title">${s.count>1?s.count+' × ':''}${esc(s.item)} ${cpBtn(s.item,'Copy name')}</div>
         <div class="where">at the <b>${esc(g.kind)}</b> · ${tag} <span class="ev ${s.evidence==='seen'?'seen':'up'}">${s.evidence==='seen'?'● recipe seen in your own crafts':'◆ recipe from UPXLand: check it'}</span></div>
         <div class="recipe">${ing}</div>
-        <div class="hold"><b>${esc(s.item)}:</b> you hold <b>${s.hold}</b> now · this plan makes <b>${s.plan_makes}</b> and uses <b>${s.plan_needs-(isNew?1:0)}</b> as an ingredient${isNew?' (the last one is your new trove)':''}</div>
+        <div class="hold" style="font-size:1.15rem">Stop when <b>${esc(s.item)}</b> reaches <b style="font-size:1.6rem">${s.hold+s.count}</b> <span class="empty">(from ${s.hold}, +${s.count})</span>${isNew?' · your new trove':''}</div>
         ${bankLine(s,ps)}
         <div style="font-size:.9rem;margin-top:.35rem"><b>Expected recipe:</b> ${ver(s.need.map(x=>[x[0],x[1]/s.count]))} → 1 ${esc(s.item)}${s.count>1?' (do it '+s.count+' times)':''}</div>
         ${alts}</div></div></div>`;
