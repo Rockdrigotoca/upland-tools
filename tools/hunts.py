@@ -87,16 +87,26 @@ def merge(path):
     raw = json.load(open(path))
     if 'hunts' in raw and 'finds' not in raw:
         raw = from_recorder(raw)
-    # no ids are kept: a find is the same find when second, property, source and trove agree; overlapping exports add only the surplus
-    have = {}
-    for at, _, si, ti, _, pi, inst in d['finds']:
-        k = (at, d['props'][pi][0], tuple(d['src'][si]), d['troves'][ti], inst); have[k] = have.get(k, 0) + 1
-    new = []
-    for f in raw['finds']:
-        k = (round(f['at'] / 1000), f['propertyId'], source_of(f), f['name'], int(f['sourceInstanceId']))
-        if have.get(k, 0) > 0: have[k] -= 1
-        else: new.append(f)
+    # a find is the same find when second, property, trove and the structure instance agree (the source name is NOT part of the key: the recorder
+    # export only knows a structure by its model folder, the finds export has the real building type). Overlapping exports add only the surplus,
+    # and a finds export gives the existing rows its building type names.
     src = {(s[0], s[1]): i for i, s in enumerate(d['src'])}
+    have = {}
+    for n, (at, _, si, ti, _, pi, inst) in enumerate(d['finds']):
+        have.setdefault((at, d['props'][pi][0], d['troves'][ti], inst), []).append(n)
+    new, renamed = [], 0
+    for f in raw['finds']:
+        k = (round(f['at'] / 1000), f['propertyId'], f['name'], int(f['sourceInstanceId']))
+        rows = have.get(k)
+        if rows:
+            n = rows.pop(0)
+            s = source_of(f)
+            if f.get('sourceTypeProvider') and s[1] != 'balloon' and list(s) != d['src'][d['finds'][n][2]]:
+                if s not in src:
+                    src[s] = len(d['src']); d['src'].append(list(s))
+                d['finds'][n][2] = src[s]; renamed += 1
+        else:
+            new.append(f)
     tr = {t: i for i, t in enumerate(d['troves'])}
     ct = {c: i for i, c in enumerate(d['cities'])}
     pr = {p[0]: i for i, p in enumerate(d['props'])}
@@ -116,7 +126,7 @@ def merge(path):
     d['updatedAt'] = raw.get('createdAt', '')[:10]
     d['from'] = raw.get('from', '')[:10]
     json.dump(d, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(f'{len(new)} new finds, {len(d["finds"])} in all; {os.path.getsize(OUT) // 1024} KB')
+    print(f'{renamed} finds given their building type, {len(new)} new finds, {len(d["finds"])} in all; {os.path.getsize(OUT) // 1024} KB')
     return d
 
 

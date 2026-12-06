@@ -1,7 +1,19 @@
 {
  "note": "A property whose visit fee went up, or that is not worth visiting, is replaced by another property that reaches it (within 80 m): its stops stand on `use` instead. Add an entry when that happens.",
  "avoid": [
-    {"pid": "77310386293093", "addr": "", "city": 32, "why": "not minted, cannot be visited (2026-12-03)", "use": {"pid": "77310201743717", "addr": "6167 Reseda Blvd", "lat": 34.1824, "lng": -118.53672, "fee": 25}},
+  {
+   "pid": "77310386293093",
+   "addr": "",
+   "city": 32,
+   "why": "not minted, cannot be visited (2026-12-03)",
+   "use": {
+    "pid": "77310201743717",
+    "addr": "6167 Reseda Blvd",
+    "lat": 34.1824,
+    "lng": -118.53672,
+    "fee": 25
+   }
+  },
   {
    "pid": "77223379663178",
    "addr": "230 E 6Th St",
@@ -39,6 +51,32 @@
     "lat": 34.20403,
     "lng": -118.53543,
     "fee": 25
+   }
+  },
+  {
+   "pid": "77224705063212",
+   "addr": "601 S Main St",
+   "city": 32,
+   "why": "the stand next to it covers the structures on both sides (2026-12-05)",
+   "use": {
+    "pid": "77224554068260",
+    "addr": "next to 601 S Main St",
+    "lat": 34.044849,
+    "lng": -118.250871,
+    "fee": 25
+   }
+  },
+  {
+   "pid": "77307936824917",
+   "addr": "near 5930 Willowcrest Ave",
+   "city": 32,
+   "why": "unminted, cannot be visited (2026-12-05)",
+   "use": {
+    "pid": "77307752275541",
+    "addr": "5930 Willowcrest Ave",
+    "lat": 34.17846,
+    "lng": -118.36241,
+    "fee": 50
    }
   }
  ]

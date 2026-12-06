@@ -56,7 +56,7 @@ PLAN_JSON=os.environ.get('PLAN_JSON')   # PLAN_JSON=file: a ready craft list [[i
 BUILDUP=bool(os.environ.get('BUILDUP'))   # BUILDUP=1: every craft the city can do now toward the targets (first targets get their ingredients first), nothing assumed
 if PLAN_JSON:
     PLAN=[(it,tuple(sorted((x,qq) for x,qq in v)),pu) for it,v,pu in json.load(open(PLAN_JSON))]; MISSING=collections.Counter(); ASSUMED={}
-    TARGETS=[pu[7:] for _,_,pu in PLAN if pu.startswith('unlock ')]
+    TARGETS=list(dict.fromkeys(pu[7:] for _,_,pu in PLAN if pu.startswith('unlock ')))
     print('plan from file',len(PLAN),'crafts')
 elif BUILDUP:
     st0=collections.Counter(STOCK); raw_plan=[]; MISSING=collections.Counter(); ASSUMED={}
