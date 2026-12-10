@@ -78,6 +78,19 @@
     "lng": -118.36241,
     "fee": 50
    }
+  },
+  {
+   "pid": "77308507249324",
+   "addr": "11919 Oxnard St",
+   "city": 32,
+   "why": "visit 11849 Calvert St instead: 25 UPX rather than 125 and it also reaches 11854 Erwin St; lat/lng here are those of Oxnard on purpose, because finds show the stand reaches it",
+   "use": {
+    "pid": "77309614545615",
+    "addr": "11849 Calvert St",
+    "lat": 34.18038,
+    "lng": -118.39286,
+    "fee": 25
+   }
   }
  ]
 }
