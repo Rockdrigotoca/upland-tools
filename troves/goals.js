@@ -160,30 +160,165 @@ function rankTroves(ctx, file, rates, stock = stockOf(file), skip = null) {
 
 // ---- her goals: the last troves she is after, one after the other ----
 // Unlike shopping() and rankTroves(), each goal here is measured on the stock the goals before it leave, so no ingredient counts twice.
-// The order is easiest first (each alone, in hunting effort). Returns [{name, ready, missing, have, need, pct, miss: [[item, n]]}]:
-// `need` is what the plan takes (units out of her stock plus units still to hunt), `have` the part she already holds.
-function goals(ctx, file, k = 4) {
+// A goal keeps the recipes it was first planned with, so that finding what it lists always brings it closer (a plan made afresh each
+// time may change recipes and ask for something else). It changes them only for a plan that needs clearly less.
+// `saved` is what the last call returned from goalMemory(): the order, and each goal's recipes.
+const recipesOf = crafts => {
+  const out = {};
+  for (const [item, v] of crafts) { const l = out[item] || (out[item] = []), e = l.find(x => JSON.stringify(x[0]) === JSON.stringify(v.ing)); if (e) e[1]++; else l.push([v.ing, 1]); }
+  return out;
+};
+const goalMemory = list => ({order: list.map(g => g.name), plans: Object.fromEntries(list.map(g => [g.name, g.plan]))});
+// The saved recipes on today's stock: parents first, what she holds is used, the rest is crafted as before. null when they no longer apply.
+function follow(ctx, saved, name, stock) {
+  const order = [], state = new Map();
+  const visit = x => {
+    if (state.get(x) === 2) return true;
+    if (state.get(x) === 1) return false;
+    state.set(x, 1);
+    for (const [ing] of saved[x] || []) for (const [y] of ing) if (!visit(y)) return false;
+    state.set(x, 2); order.push(x); return true;
+  };
+  if (!saved[name] || !visit(name)) return null;
+  const demand = new Map([[name, 1]]), after = new Map(stock), miss = new Map(), made = new Map();
+  for (const x of order.slice().reverse()) {
+    const d = demand.get(x) || 0, have = x === name ? 0 : Math.min(after.get(x) || 0, d);
+    after.set(x, (after.get(x) || 0) - have);
+    let need = d - have;
+    if (!need) continue;
+    const vs = ctx.vers.get(x) || [];
+    if (!saved[x]) { if (vs.some(v => v.at.length)) return null; miss.set(x, need); continue; }
+    const uses = [];
+    for (let k = 0; need && k < saved[x].length; k++) {
+      const [ing, n] = saved[x][k], v = vs.find(w => w.at.length && JSON.stringify(w.ing) === JSON.stringify(ing));
+      if (!v) return null;
+      const m = k === saved[x].length - 1 ? need : Math.min(n, need);
+      need -= m; uses.push([v, m]);
+      for (const [y, q] of v.ing) demand.set(y, (demand.get(y) || 0) + q * m);
+    }
+    made.set(x, uses);
+  }
+  const crafts = [];
+  for (const x of order) for (const [v, m] of made.get(x) || []) for (let k = 0; k < m; k++) crafts.push([x, v]);
+  return {name, miss, missing: sum(miss), crafts, after};
+}
+// Returns [{name, ready, missing, have, need, pct, miss: [[item, n]], crafts, before, plan}], easiest first the first time and in the
+// same order after that. `need` is what the plan takes (units out of her stock plus units still to hunt), `have` the part she holds.
+function goals(ctx, file, k = 4, saved = null) {
   const stock = stockOf(file);
   let names = candidates(ctx, file);
-  if (names.length > 8) names = rankTroves(ctx, file, ctx.rates, stock).slice(0, k).map(r => r.name);
-  const order = names.map(n => { const r = planOne(ctx, n, stock); return {n, e: effortOf(r.miss, ctx.rates), m: r.missing}; })
-    .sort((a, b) => a.e - b.e || a.m - b.m || a.n.localeCompare(b.n)).slice(0, k).map(x => x.n);
+  if (names.length > 8) {
+    const kept = (saved && saved.order || []).filter(n => names.includes(n));
+    names = [...kept, ...rankTroves(ctx, file, ctx.rates, stock).map(r => r.name).filter(n => !kept.includes(n))].slice(0, k);
+  }
+  const before = (saved && saved.order || []).filter(n => names.includes(n));
+  const rest = names.filter(n => !before.includes(n)).map(n => { const r = planOne(ctx, n, stock); return {n, e: effortOf(r.miss, ctx.rates), m: r.missing}; })
+    .sort((a, b) => a.e - b.e || a.m - b.m || a.n.localeCompare(b.n)).map(x => x.n);
   let cur = stock;
-  return order.map(name => {
-    const r = planOne(ctx, name, cur), after = materialise(r.stock);
+  return [...before, ...rest].slice(0, k).map(name => {
+    let r = planOne(ctx, name, cur), after = materialise(r.stock);
+    const old = saved && saved.plans && saved.plans[name] && follow(ctx, saved.plans[name], name, cur);
+    if (old && !(r.missing < old.missing - Math.max(5, old.missing / 10))) { r = old; after = old.after; }
     let have = 0; for (const [x, v] of cur) have += Math.max(0, v - (after.get(x) || 0));
-    cur = after;
+    const at = cur; cur = after;
     const need = have + r.missing;
-    return {name, ready: !r.missing, missing: r.missing, have, need, pct: r.missing ? Math.min(99, Math.floor(100 * have / need)) : 100, miss: [...r.miss].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))};
+    return {name, ready: !r.missing, missing: r.missing, have, need, pct: r.missing ? Math.min(99, Math.floor(100 * have / need)) : 100,
+      miss: [...r.miss].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), crafts: r.crafts, before: at, plan: recipesOf(r.crafts)};
   });
 }
 
 function materialise(st) { const m = new Map(st.base); for (const [k, v] of st.d) m.set(k, v); return m; }
-window.TroveGoals = {
-  // items: [[name, category, quantity, banked level, banking levels]] (the page's inventory)
-  compute(items, craft, city, route, k = 4){
+function craftRoute(ctx, file, ready, stock = stockOf(file), {own = null, maxStops = 40} = {}) {
+  const city = ctx.city; if (!city || !ready.crafts.length) return {stops: [], fee: 0, unsolved: []};
+  const kindIdx = new Map(city.kinds.map((k, i) => [k, i]));
+  const todo = ready.crafts.map(([item, v, forT], idx) => ({idx, item, v, forT, kinds: new Set(v.at.map(k => kindIdx.get(k)).filter(i => i != null))}));
+  const av = new Map(stock), stops = [], used = new Set();
+  const can = c => c.v.ing.every(([x, q]) => (av.get(x) || 0) >= q);
+  const feeOf = p => own && own.has(p[0]) ? 0 : (p[4] == null ? DEFAULT_FEE : p[4]);
+  // a visit to a property with these kinds, done in rounds: a round uses what she held when it began (so its crafts can be done in any order,
+  // and the same recipe sits together); what a round makes is there for the next round
+  const simulate = (open, ks) => {
+    let hit = false;
+    for (const c of open) { for (const k of c.kinds) if (ks.has(k)) { hit = true; break; } if (hit) break; }
+    if (!hit) return {done: []};
+    const a2 = new Map(), get = x => a2.has(x) ? a2.get(x) : (av.get(x) || 0), done = [], inDone = new Set(), roundOf = new Map(), mine = open.filter(c => [...c.kinds].some(k => ks.has(k)));
+    let progress = true, rn = 0;
+    while (progress) {
+      progress = false; const used = new Map(), made = [];
+      for (const c of mine) {
+        if (inDone.has(c)) continue;
+        if (!c.v.ing.every(([x, q]) => get(x) - (used.get(x) || 0) >= q)) continue;
+        for (const [x, q] of c.v.ing) used.set(x, (used.get(x) || 0) + q);
+        made.push(c); inDone.add(c); progress = true;
+      }
+      for (const [x, q] of used) a2.set(x, get(x) - q);
+      for (const c of made) { a2.set(c.item, get(c.item) + 1); roundOf.set(c, rn); }
+      rn++;
+      const key = c => c.item + '|' + JSON.stringify(c.v.ing); made.sort((x, y) => key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : x.idx - y.idx);
+      done.push(...made);
+    }
+    const kindsUsed = new Set(); for (const c of done) for (const k of c.kinds) if (ks.has(k)) kindsUsed.add(k);
+    return {done, a2, roundOf, kindsUsed};
+  };
+  const props = city.props;
+  while (todo.some(c => !c.done) && stops.length < maxStops) {
+    // simulate a visit to each property: how many crafts would it do now (in plan order, ingredients made on the way count)
+    let best = null;
+    const open = todo.filter(c => !c.done);
+    const sims = new Map();   // properties with the same set of structure kinds do the same crafts: simulated once per set (a big recipe tree has hundreds of crafts and thousands of properties)
+    for (const p of props) {
+      if (used.has(p[0])) continue;
+      const sig = p[6].join(','); let sim = sims.get(sig);
+      if (!sim) { sim = simulate(open, new Set(p[6])); sims.set(sig, sim); }
+      if (!sim.done.length) continue;
+      const {done, a2, roundOf, kindsUsed} = sim;
+      const noise = p[6].length - kindsUsed.size, pen = (kindsUsed.size < 2 ? 4 : 1) * noise;
+      const score = done.length / (20 + feeOf(p) + pen);
+      if (!best || score > best.score) best = {score, p, done, a2, roundOf};
+    }
+    if (!best) break;
+    used.add(best.p[0]);
+    for (const [x, v] of best.a2) av.set(x, v);
+    best.done.forEach(c => { c.done = true; });
+    // which structure of this property does each craft: the kinds that cover most of the crafts, so a stop asks for as few structures as possible
+    const ks = new Set(best.p[6]), opts = new Map(best.done.map(c => [c, [...c.kinds].filter(k => ks.has(k))]));
+    const chosen = [], left = new Set(best.done);
+    while (left.size) {
+      const cnt = new Map(); for (const c of left) for (const k of opts.get(c)) cnt.set(k, (cnt.get(k) || 0) + 1);
+      const top = [...cnt].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0]; chosen.push(top);
+      for (const c of [...left]) if (opts.get(c).includes(top)) { c.kind = top; left.delete(c); }
+    }
+    // a round's crafts are independent of each other, so inside a round the crafts of one structure sit together
+    const rank = c => chosen.indexOf(c.kind), key = c => c.item + '|' + JSON.stringify(c.v.ing);
+    best.done.sort((x, y) => best.roundOf.get(x) - best.roundOf.get(y) || rank(x) - rank(y) || (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : x.idx - y.idx));
+    const seq = [];   // the crafts in the order to do them, the same recipe at the same structure in a row as one line
+    for (const c of best.done) { const last = seq[seq.length - 1], k = JSON.stringify(c.v.ing); if (last && last.item === c.item && last.k === k && last.kind === c.kind) last.n++; else seq.push({item: c.item, ing: c.v.ing, n: 1, k, kind: c.kind}); }
+    const steps = [];   // the same lines grouped by the structure they are done at
+    for (const l of seq) { const last = steps[steps.length - 1], line = {item: l.item, ing: l.ing, n: l.n}; if (last && last.kind === city.kinds[l.kind]) last.crafts.push(line); else steps.push({kind: city.kinds[l.kind], crafts: [line]}); }
+    stops.push({
+      pid: best.p[0], addr: best.p[1], lat: best.p[2], lng: best.p[3], fee: feeOf(best.p), free: !!(own && own.has(best.p[0])),
+      hood: city.hoods[best.p[5]] || '', at: [...new Set(steps.map(x => x.kind))],
+      crafts: seq.map(({item, ing, n}) => ({item, ing, n})), steps,
+      unlocks: ready.chosen.filter(t => best.done.some(c => c.item === t && c.forT === t)),
+    });
+  }
+  const unsolved = todo.filter(c => !c.done).map(c => c.item);
+  const seen = new Set(); stops.forEach(s => { s.unlocks = s.unlocks.filter(t => !seen.has(t) && seen.add(t)); });
+  return {stops, fee: stops.reduce((a, s) => a + s.fee, 0), unsolved};
+}
+
+
+self.TroveGoals = {
+  // items: [[name, category, quantity, banked level, banking levels]] (the page's inventory); own: ids of the player's properties
+  // (free stops); saved: the memory returned by the last call for this player and city. A goal that is ready also gets its craft route.
+  compute(items, craft, city, route, own = null, saved = null, k = 4){
     const file = {items:Object.fromEntries(items.map(i => [i[0], [i[2], i[3], (i[4] || []).length]]))};
-    return goals(useRoute(makeCtx(craft, city), route), file, k);
+    const ctx = useRoute(makeCtx(craft, city), route), list = goals(ctx, file, k, saved), memory = goalMemory(list);
+    for(const g of list){
+      if(g.ready) g.route = craftRoute(ctx, file, {chosen:[g.name], crafts:g.crafts.map(([i, v]) => [i, v, g.name])}, g.before, {own:own && new Set(own)});
+      delete g.crafts; delete g.before; delete g.plan;
+    }
+    return {list, memory};
   }
 };
 })();

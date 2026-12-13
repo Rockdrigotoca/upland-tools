@@ -106,7 +106,6 @@ details.more summary{cursor:pointer}
 <script src="../shared/site.js"></script>
 <script src="../shared/sort.js"></script>
 <script src="hunts.js"></script>
-<script src="goals.js"></script>
 <script>
 "use strict";
 const {t, esc, store} = Site;
@@ -114,8 +113,8 @@ Site.register({
   en:{
     title:'Rockdrigo’s Troves', subtitle:'What to find first, what to craft now and what to bank.',
     srcTitle:'Whose troves?', srcRock:'Rockdrigo’s (latest)', srcMine:'My own file', upload:'Upload your troves file', drop:'Drop your HAR file or your hunting session file here, or click to choose it',
-    forget:'Forget my file', howto:'How do I get my troves file?', private:'Your file is read in this browser only and is not uploaded anywhere. From a HAR the page keeps only your troves: never the HAR, never your login.',
-    loaded:'Loaded {n} troves and {r} recipes from {d}.', loadedSes:'Session read: you hold {n} troves as of {d}. Recipes and banking amounts come from the file that was already loaded.', loadedSesRock:'Session read: you hold {n} troves as of {d}. A session has no recipe ingredients, so these are Rockdrigo’s recipes; load your HAR once to use your own.', loading:'Loading…',
+    forget:'Forget my file', howto:'How do I get my troves file?', private:'Your file is read in this browser. Nothing is uploaded unless you connect Sir Quailbert below. From a HAR the page keeps only your troves: never the HAR, never your login.',
+    loaded:'Loaded {n} troves and {r} recipes from {d}.', sqOn:'Connected to Sir Quailbert: every file you load here is also sent to him (item counts and recipes only, never the HAR or your login).', sqOff:'Disconnect', sqHow:'To send your files to Sir Quailbert too: in Discord type /go and press “Open on the web” once, in this same browser.', sqSent:'Sent to Sir Quailbert.', sqFail:'Sir Quailbert could not be reached, so only this page was updated.', sqGone:'The link with Sir Quailbert has expired: open “Open on the web” from /go again.', loadedSes:'Session read: you hold {n} troves as of {d}. Recipes and banking amounts come from the file that was already loaded.', loadedSesRock:'Session read: you hold {n} troves as of {d}. A session has no recipe ingredients, so these are Rockdrigo’s recipes; load your HAR once to use your own.', loading:'Loading…',
     upErrToken:'This file contains something that looks like a login token. It was not loaded, and you should not share it.',
     upErrNoInv:'Your trove inventory is not in this HAR. Open your Troves page with the Network tab recording, reload it, and save the HAR again.',
     upErrJson:'That is not a JSON file.', upErrShape:'That file is not a troves file from the script.', upErrBig:'That file is too big to be a troves file.',
@@ -194,7 +193,7 @@ Site.register({
     rqH:'Required builds in {city}', rqN:'The structures to add here, best first, counting only what the ones you already have do not cover: crafts of your plan they can do, bonus troves you miss that they can drop, and hard troves you could hunt from your own property. Structures that add exactly the same appear once, the cheapest. Tell it what you have just built and it counts.', rqStat:'You have {types} structure types in {city}, which can do {c} of the plan’s {tot} crafts. Vacant land: {vac} properties, the largest {big} UP2.', rqBuild:'Build', rqNeeds:'Needs', rqCrafts:'Adds crafts', rqBonus:'Bonus troves it can drop', rqHard:'Hard troves you could hunt', rqFits:'Fits', rqUp2:'{n} UP2', rqSph:'{n} spark hours', rqUnk:'size unknown', rqSame:'same as {names}', rqAdd:'I built… (add a structure)', rqRm:'Remove', rqBig:'{n} more would help but need bigger land than you have free here.', rqFoot:'Sizes come from the structure sheets and are a minimum. Your property list may be a few days old: add builds you have made and they count at once. Crafted-here lists are still incomplete, so crafts are undercounted.',
     wkLabel:'Walk from my properties', wkOff:'Off', wkM:'up to {n} m', wkFree:'free', wkWalk:'then walk about {d} m toward {addr}',
     cpNextBest:'Best place in {city} for this plan: {addr}.',
-    tNPlan:'Plan', tNGoals:'Goals', glH:'My goals · {city}', glN:'The last troves to get, easiest first. Each one uses up what it needs before the next is counted.', glReady:'✓ Ready to craft', glLeft:'{n} still to find', glHave:'{pct}% in hand', glWait:'Working it out…', glNone:'No trove you still miss has a recipe this city can craft.', glErr:'The recipes for this city could not be loaded.', tNHunt:'Hunt', tNRef:'Reference', cpNextH:'Do this next', cpNextHunt:'Hunt {names}: {n} troves short for your plan.', cpNextCraft:'Nothing left to hunt for this plan: start crafting.', cpNextBank:'Bank {n} troves now: they are ready.', cpOpenCraft:'Open Craft', cpOpenBank:'Open Bank',
+    tNPlan:'Plan', tNGoals:'Goals', glH:'My goals · {city}', glN:'The last troves to get, easiest first. Each one uses up what it needs before the next is counted.', glReady:'✓ Ready to craft', glLeft:'{n} still to find', glHave:'{pct}% in hand', glWait:'Working it out…', glSince:'since your file of {d}', glLess:'▼ {n} fewer to find', glMore:'▲ {n} more to find', glSame:'＝ no change', glFirst:'Load your next balance to see how far you moved.', glNext:'Craft it now', glRoute:'Craft route', glDone:'✓ Crafted', glOpen:'Details', glStop:'Stop {n}', glFee:'{n} UPX in fees', glAt:'At the {s}', glAfter:'Tick each craft as you go. When you finish, load a new balance so the next goal counts right.', glNoStop:'{n} crafts have no stop in this city.', glWas:'Still to find, file by file:', glNone:'No trove you still miss has a recipe this city can craft.', glErr:'The recipes for this city could not be loaded.', tNHunt:'Hunt', tNRef:'Reference', cpNextH:'Do this next', cpNextHunt:'Hunt {names}: {n} troves short for your plan.', cpNextCraft:'Nothing left to hunt for this plan: start crafting.', cpNextBank:'Bank {n} troves now: they are ready.', cpOpenCraft:'Open Craft', cpOpenBank:'Open Bank',
     cpH:'Ingredients first: your craft plan', cpN:'What to hunt so you can craft. Targets are broken down through their recipes to the base troves, using your stock first. Crafting many of one trove raises its bonus chance, so the bonus batch picks the recipe that leaves the least to hunt at a structure that can drop what you are missing. Crafting at structures you own comes first.', cp_new:'New troves', cp_bonus:'Bonus batch', cpReserve:'Keep what banking needs', cpFam:'Craft at', cpRec:'Recipe', cpShortN:'{n} to hunt', cpNone:'Nothing to plan: no recipe found for this structure.', cpGo:'Hunt for this plan', cpHunt:'Hunt these', cpShort:'Still short', cpPlaces:'Places', cpCraft:'Craft in this order', cpProduct:'Craft', cpWhere:'Where', cpYours:'yours',
     cpCount:'How many', cpOf:'of {m} new troves, cheapest to hunt first', cpSumNew:'To craft one each of the {p} cheapest new troves (of {m} you have a recipe for): {crafts} crafts, {hunt} troves to hunt across {kinds} kinds.', cpSumBonus:'To craft {n} {name} at {at}: {crafts} crafts, {hunt} troves to hunt.', cpStuck:'{n} base troves have no place to hunt them (made only by recipe you do not know yet, or not listed): {names}.', cpFoot:'Needs from your balance. Each recipe uses the version that leaves the least to hunt. Bonus drop odds are not published, so the batch size is a target, not a promise.',
     bvG_plan:'For my craft plan',
@@ -207,8 +206,8 @@ Site.register({
   es:{
     title:'Los Troves de Rockdrigo', subtitle:'Qué buscar primero, qué craftear ya y qué guardar en el banco.',
     srcTitle:'¿De quién son los troves?', srcRock:'De Rockdrigo (último)', srcMine:'Mi propio archivo', upload:'Sube tu archivo de troves', drop:'Suelta aquí tu archivo HAR o tu sesión de caza, o haz clic para elegirlo',
-    forget:'Olvidar mi archivo', howto:'¿Cómo consigo mi archivo de troves?', private:'Tu archivo se lee solo en este navegador y no se sube a ningún lado. De un HAR la página guarda solo tus troves: nunca el HAR ni tu sesión.',
-    loaded:'Cargados {n} troves y {r} recetas de {d}.', loadedSes:'Sesión leída: tienes {n} troves al {d}. Las recetas y cantidades de depósito vienen del archivo que ya estaba cargado.', loadedSesRock:'Sesión leída: tienes {n} troves al {d}. Una sesión no trae los ingredientes de las recetas, así que son las de Rockdrigo; carga tu HAR una vez para usar las tuyas.', loading:'Cargando…',
+    forget:'Olvidar mi archivo', howto:'¿Cómo consigo mi archivo de troves?', private:'Tu archivo se lee en este navegador. No se sube nada a menos que conectes a Sir Quailbert abajo. De un HAR la página guarda solo tus troves: nunca el HAR ni tu sesión.',
+    loaded:'Cargados {n} troves y {r} recetas de {d}.', sqOn:'Conectado con Sir Quailbert: cada archivo que cargues aquí también se le envía (solo cantidades y recetas, nunca el HAR ni tu sesión).', sqOff:'Desconectar', sqHow:'Para enviarle también tus archivos a Sir Quailbert: en Discord escribe /go y pulsa “Open on the web” una vez, en este mismo navegador.', sqSent:'Enviado a Sir Quailbert.', sqFail:'No pude llegar a Sir Quailbert, así que solo se actualizó esta página.', sqGone:'El enlace con Sir Quailbert caducó: vuelve a abrir “Open on the web” desde /go.', loadedSes:'Sesión leída: tienes {n} troves al {d}. Las recetas y cantidades de depósito vienen del archivo que ya estaba cargado.', loadedSesRock:'Sesión leída: tienes {n} troves al {d}. Una sesión no trae los ingredientes de las recetas, así que son las de Rockdrigo; carga tu HAR una vez para usar las tuyas.', loading:'Cargando…',
     upErrToken:'Este archivo contiene algo que parece un token de sesión. No se cargó, y no deberías compartirlo.',
     upErrNoInv:'Tu inventario de troves no está en este HAR. Abre tu página de Troves con la pestaña Network grabando, recárgala y guarda el HAR otra vez.',
     upErrJson:'Eso no es un archivo JSON.', upErrShape:'Ese archivo no es un archivo de troves del script.', upErrBig:'Ese archivo es demasiado grande para ser de troves.',
@@ -287,7 +286,7 @@ Site.register({
     rqH:'Construcciones necesarias en {city}', rqN:'Las estructuras que conviene añadir aquí, la mejor primero, contando solo lo que no cubren las que ya tienes: fabricaciones de tu plan que pueden hacer, troves de bonus que te faltan y que pueden soltar, y troves difíciles que podrías cazar desde tu propiedad. Las estructuras que añaden exactamente lo mismo salen una vez, la más barata. Dile lo que acabas de construir y lo cuenta.', rqStat:'Tienes {types} tipos de estructura en {city}, que pueden hacer {c} de las {tot} fabricaciones del plan. Terreno libre: {vac} propiedades, la mayor de {big} UP2.', rqBuild:'Construir', rqNeeds:'Necesita', rqCrafts:'Suma fabricaciones', rqBonus:'Troves de bonus que puede soltar', rqHard:'Troves difíciles que podrías cazar', rqFits:'Caben', rqUp2:'{n} UP2', rqSph:'{n} horas spark', rqUnk:'tamaño desconocido', rqSame:'igual que {names}', rqAdd:'Construí… (añade una estructura)', rqRm:'Quitar', rqBig:'{n} más ayudarían pero necesitan más terreno del que tienes libre aquí.', rqFoot:'Los tamaños salen de las hojas de estructuras y son un mínimo. Tu lista de propiedades puede tener algunos días: añade lo que hayas construido y cuenta al instante. Las listas de fabricación aún están incompletas, así que se cuentan de menos.',
     wkLabel:'Caminar desde mis propiedades', wkOff:'No', wkM:'hasta {n} m', wkFree:'gratis', wkWalk:'luego camina unos {d} m hacia {addr}',
     cpNextBest:'El mejor lugar en {city} para este plan: {addr}.',
-    tNPlan:'Plan', tNGoals:'Metas', glH:'Mis metas · {city}', glN:'Los últimos troves por conseguir, del más fácil al más difícil. Cada uno gasta lo que necesita antes de contar el siguiente.', glReady:'✓ Listo para fabricar', glLeft:'faltan {n}', glHave:'{pct}% ya lo tienes', glWait:'Calculando…', glNone:'Ningún trove que te falta tiene una receta que esta ciudad pueda fabricar.', glErr:'No se pudieron cargar las recetas de esta ciudad.', tNHunt:'Cazar', tNRef:'Referencia', cpNextH:'Haz esto ahora', cpNextHunt:'Caza {names}: te faltan {n} troves para tu plan.', cpNextCraft:'Ya no queda nada por cazar para este plan: empieza a fabricar.', cpNextBank:'Guarda {n} troves ahora: ya están listos.', cpOpenCraft:'Abrir Fabricar', cpOpenBank:'Abrir Banco',
+    tNPlan:'Plan', tNGoals:'Metas', glH:'Mis metas · {city}', glN:'Los últimos troves por conseguir, del más fácil al más difícil. Cada uno gasta lo que necesita antes de contar el siguiente.', glReady:'✓ Listo para fabricar', glLeft:'faltan {n}', glHave:'{pct}% ya lo tienes', glWait:'Calculando…', glSince:'desde tu archivo del {d}', glLess:'▼ faltan {n} menos', glMore:'▲ faltan {n} más', glSame:'＝ sin cambios', glFirst:'Carga tu siguiente balance para ver cuánto avanzaste.', glNext:'Fabrícalo ya', glRoute:'Ruta de fabricación', glDone:'✓ Fabricado', glOpen:'Detalles', glStop:'Parada {n}', glFee:'{n} UPX en tarifas', glAt:'En {s}', glAfter:'Marca cada paso al hacerlo. Al terminar, carga un balance nuevo para que la siguiente meta cuente bien.', glNoStop:'{n} fabricaciones sin parada en esta ciudad.', glWas:'Lo que faltaba, archivo por archivo:', glNone:'Ningún trove que te falta tiene una receta que esta ciudad pueda fabricar.', glErr:'No se pudieron cargar las recetas de esta ciudad.', tNHunt:'Cazar', tNRef:'Referencia', cpNextH:'Haz esto ahora', cpNextHunt:'Caza {names}: te faltan {n} troves para tu plan.', cpNextCraft:'Ya no queda nada por cazar para este plan: empieza a fabricar.', cpNextBank:'Guarda {n} troves ahora: ya están listos.', cpOpenCraft:'Abrir Fabricar', cpOpenBank:'Abrir Banco',
     cpH:'Ingredientes primero: tu plan de fabricación', cpN:'Qué cazar para poder fabricar. Los objetivos se descomponen por sus recetas hasta los troves base, usando primero tu existencia. Fabricar muchos de un trove sube su probabilidad de bonus, así que el lote de bonus elige la receta que deja menos por cazar en una estructura que pueda soltar lo que te falta. Primero se fabrica en estructuras tuyas.', cp_new:'Troves nuevos', cp_bonus:'Lote de bonus', cpReserve:'Guardar lo que necesita el banco', cpFam:'Fabricar en', cpRec:'Receta', cpShortN:'{n} por cazar', cpNone:'Nada que planear: no hay receta para esta estructura.', cpGo:'Cazar para este plan', cpHunt:'Caza esto', cpShort:'Aún falta', cpPlaces:'Lugares', cpCraft:'Fabrica en este orden', cpProduct:'Fabricar', cpWhere:'Dónde', cpYours:'tuya',
     cpCount:'Cuántos', cpOf:'de {m} troves nuevos, primero los más baratos de cazar', cpSumNew:'Para fabricar uno de cada uno de los {p} troves nuevos más baratos (de {m} con receta): {crafts} fabricaciones, {hunt} troves por cazar en {kinds} tipos.', cpSumBonus:'Para fabricar {n} {name} en {at}: {crafts} fabricaciones, {hunt} troves por cazar.', cpStuck:'{n} troves base no tienen dónde cazarse (solo por receta que aún no conoces, o sin listar): {names}.', cpFoot:'Necesidades según tu balance. Cada receta usa la versión que deja menos por cazar. La probabilidad del bonus no es pública, así que el tamaño del lote es una meta, no una promesa.',
     bvG_plan:'Para mi plan de fabricación',
@@ -381,16 +380,44 @@ function readText(text){
   if(bal && bal.categories){ try{ const d = checkShape(fromBalance(bal)); if(d) return {data:d}; }catch{} }
   return {err:'upErrShape'};
 }
-async function takeFile(file){
-  if(!file) return;
-  if(file.size > MAX_HAR){ STATUS = t('upErrBig'); STATUS_ERR = true; return draw(); }
-  const r = readText(await file.text());
-  if(r.err){ STATUS = t(r.err); STATUS_ERR = true; return draw(); }
-  MINE = r.data; store.set(MINE_KEY, MINE); SRC = 'mine'; store.set('rut:troves:src', SRC);
-  STATUS = t(r.session ? (r.borrowed ? 'loadedSesRock' : 'loadedSes') : 'loaded', {n:MINE.items.length, r:MINE.recipes.length, d:MINE.date || '?'}); STATUS_ERR = false;
-  use(); draw();
+// The same link with Discord as the Trove Helper page: the bot's "Open on the web" button opens a page with a private key after the #.
+// The key stays in this browser; with it, each file loaded here is also sent to Sir Quailbert.
+const SYNC_KEY = 'rut:helper:sync';
+let SYNC = store.get(SYNC_KEY, null);
+(function takeKey(){
+  const h = new URLSearchParams(location.hash.replace(/^#/, '')), k = h.get('key'), api = h.get('api');
+  if(!k || !api) return;
+  if(/^[a-f0-9]{20,}$/.test(k) && (/^https:\/\/[a-z0-9.-]+$/i.test(api) || (location.hostname === 'localhost' && /^http:\/\/localhost:\d+$/.test(api)))){ SYNC = {key:k, api, fresh:true}; store.set(SYNC_KEY, SYNC); }
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+// Only what is needed leaves the browser: from a session its inventory, from anything else the item counts and recipes. Never a HAR.
+async function sendToBot(body){
+  try{
+    const r = await fetch(SYNC.api + '/hunt/file', {method:'POST', headers:{'x-key':SYNC.key}, body:JSON.stringify(body)});
+    if(r.status === 401){ SYNC = null; store.set(SYNC_KEY, null); return 'sqGone'; }
+    return r.ok ? 'sqSent' : 'sqFail';
+  }catch{ return 'sqFail'; }
 }
-
+// Several files at once: sessions first, so that a HAR or balance read in the same go has the last word on what you hold.
+async function takeFiles(list){
+  const files = [...(list || [])]; if(!files.length) return;
+  const read = [];
+  for(const f of files){
+    if(f.size > MAX_HAR){ read.push({err:'upErrBig'}); continue; }
+    const text = await f.text(); read.push({text, session:/"kind"\s*:\s*"trove-hunting-session"/.test(text.slice(0, 600))});
+  }
+  read.sort((a, b) => Number(!a.session) - Number(!b.session));
+  let body = null, msg = '', err = '';
+  for(const x of read){
+    const r = x.err ? x : readText(x.text);
+    if(r.err){ err = t(r.err); continue; }
+    MINE = r.data; store.set(MINE_KEY, MINE); SRC = 'mine'; store.set('rut:troves:src', SRC);
+    msg = t(r.session ? (r.borrowed ? 'loadedSesRock' : 'loadedSes') : 'loaded', {n:MINE.items.length, r:MINE.recipes.length, d:MINE.date || '?'});
+    body = r.session ? {kind:'trove-hunting-session', inventory:JSON.parse(x.text).inventory} : {format:FORMAT, date:MINE.date, troves:MINE.troves, items:MINE.items, recipes:MINE.recipes};
+  }
+  STATUS = [err, msg].filter(Boolean).join(' '); STATUS_ERR = !!err; use(); draw();
+  if(body && SYNC){ const k = await sendToBot(body); STATUS += ' ' + t(k); STATUS_ERR = STATUS_ERR || k !== 'sqSent'; draw(); }
+}
 // ---------- analysis ----------
 let A = null;
 function use(){
@@ -636,33 +663,101 @@ function cityBar(){
   return `<div class="sel" style="margin:8px 0"><label class="small row" style="gap:6px">${esc(t('spCity'))} <select id="cityq">${cs.map(c => `<option value="${c.id}"${String(c.id) === String(CITY) ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>${reachSel()}${neighSel()}</div><p class="hint" style="margin:0 0 8px">${esc(t('spHint'))} ${esc(t('coolHint'))} <button type="button" class="btn small" id="clearCool">${esc(t('coolClear'))}</button></p>`;
 }
 // ---------- goals ----------
-let GOALS = {key:null, res:null, busy:null}, GCRAFT = null;
-function loadGoals(key, cid, items){
+// The last troves, one after the other. Worked out in a worker (goals-worker.js); every new balance is remembered in this browser,
+// so the card can say how far you moved.
+const HIST_KEY = 'rut:troves:goalhist', TICK_KEY = 'rut:troves:goalticks', PLAN_KEY = 'rut:troves:goalplan';
+let GOALS = {key:null, res:null, busy:null}, GCRAFT = null, GWORK = null, HIST = store.get(HIST_KEY, {}), TICKS = store.get(TICK_KEY, {}), PLANS = store.get(PLAN_KEY, {});
+const goalCity = () => { ensureCity(); return CITY || '32'; };
+const goalKey = () => [SRC, goalCity(), DATA.date, DATA.items.map(i => i[2] + '.' + i[3]).join()].join('|');
+const histOf = () => HIST[SRC + '|' + goalCity()] || [];
+function remember(key, res){
+  const at = SRC + '|' + goalCity(), list = HIST[at] || [];
+  if(list.length && list[list.length - 1].key === key) return;
+  list.push({key, d:DATA.date || '?', g:Object.fromEntries(res.map(x => [x.name, {m:x.missing, miss:Object.fromEntries(x.miss)}]))});
+  HIST[at] = list.slice(-12); store.set(HIST_KEY, HIST);
+}
+function ensureGoals(){
+  const key = goalKey();
+  if(GOALS.key === key || GOALS.busy === key) return;
   GOALS.busy = key;
-  const get = u => fetch(u).then(x => x.ok ? x.json() : null).catch(() => null);
-  Promise.all([GCRAFT || get('../data/helper/craft-data.json'), get(`../data/helper/craft/${cid}.json`), get(`../data/helper/routes/${cid}.json`)]).then(([craft, city, route]) => setTimeout(() => {
+  const cid = goalCity(), items = DATA.items, get = u => fetch(u).then(x => x.ok ? x.json() : null).catch(() => null);
+  const own = SRC === 'rock' && OWN ? OWN.filter(r => String(r[2]).toLowerCase() === cityName().toLowerCase()).map(r => String(r[0])) : null;
+  Promise.all([GCRAFT || get('../data/helper/craft-data.json'), get(`../data/helper/craft/${cid}.json`), get(`../data/helper/routes/${cid}.json`)]).then(([craft, city, route]) => {
     if(GOALS.busy !== key) return;
     GCRAFT = craft;
-    let res = null; try{ if(craft && city) res = TroveGoals.compute(items, craft, city, route); }catch(e){ console.error(e); }
-    GOALS = {key, res, busy:null}; if(tab === 'goals') draw();
-  }, 30));
+    const at = SRC + '|' + cid;
+    const done = (res, memory) => { if(GOALS.busy !== key) return; GOALS = {key, res, busy:null}; if(res && goalKey() === key){ remember(key, res); if(memory){ PLANS[at] = memory; store.set(PLAN_KEY, PLANS); } } draw(); };
+    if(!craft || !city) return done(null);
+    if(!GWORK){ GWORK = new Worker('goals-worker.js'); }
+    GWORK.onmessage = e => { if(e.data.key === key) done(e.data.res, e.data.memory); };
+    GWORK.onerror = () => done(null);
+    GWORK.postMessage({key, items, craft, city, route, own, saved:PLANS[at] || null});
+  });
+}
+// the balance before the one on screen, and the goals that were on an earlier one and are crafted now
+function goalPast(){
+  const list = histOf(), before = list.filter(h => h.key !== GOALS.key), prev = before[before.length - 1] || null;
+  const have = new Set(DATA.items.map(i => i[0]));
+  const done = [...new Set(before.flatMap(h => Object.keys(h.g)))].filter(n => have.has(n));
+  return {prev, done, before};
+}
+function goalMove(g, prev){
+  const was = prev && prev.g[g.name];
+  if(!was) return '';
+  const d = was.m - g.missing;
+  return `<span class="small muted">${esc(d > 0 ? t('glLess', {n:n0(d)}) : d < 0 ? t('glMore', {n:n0(-d)}) : t('glSame'))} ${esc(t('glSince', {d:prev.d}))}</span>`;
+}
+const goalHead = (g, k) => `<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${k + 1}. ${thumb(g.name)}${esc(g.name)}</b><b>${g.ready ? esc(t('glReady')) : esc(t('glLeft', {n:n0(g.missing)}))}</b></div>
+  <progress value="${g.pct}" max="100" style="width:100%;height:14px" aria-label="${esc(g.name)}"></progress>`;
+const goalDone = names => names.map(n => `<div class="small"><b>${esc(t('glDone'))}</b> ${thumb(n)}${esc(n)}</div>`).join('');
+const READY = 'border:3px solid currentColor';
+// the card above the tabs
+function goalCard(){
+  ensureGoals();
+  if(GOALS.key !== goalKey()) return `<div class="card muted" style="margin:8px 0">🎯 ${esc(t('glWait'))}</div>`;
+  if(!GOALS.res) return '';
+  const {prev, done} = goalPast();
+  if(!GOALS.res.length && !done.length) return '';
+  return `<div class="card" style="margin:8px 0">
+    <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b>🎯 ${esc(t('glH', {city:cityName()}))}</b><button type="button" class="btn small" data-go="goals">${esc(t('glOpen'))}</button></div>
+    ${goalDone(done)}
+    ${GOALS.res.map((g, k) => `<div style="margin-top:8px;${g.ready ? READY + ';border-radius:10px;padding:8px' : ''}">${goalHead(g, k)}
+      <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="small muted">${esc(t('glHave', {pct:g.pct}))}</span>${goalMove(g, prev)}${g.ready ? `<button type="button" class="btn small primary" data-go="goals">${esc(t('glNext'))}</button>` : ''}</div></div>`).join('')}
+    ${prev ? '' : `<div class="small muted" style="margin-top:6px">${esc(t('glFirst'))}</div>`}
+  </div>`;
+}
+function goalRoute(g){
+  const r = g.route; if(!r) return '';
+  const title = k => k.replace(/\b\w/g, c => c.toUpperCase());
+  return `<details open style="margin-top:8px"><summary><b>${esc(t('glRoute'))}</b> · ${r.stops.length} · ${esc(t('glFee', {n:n0(r.fee)}))}</summary>
+    <p class="small muted">${esc(t('glAfter'))}</p>${r.unsolved.length ? `<p class="small status err">${esc(t('glNoStop', {n:r.unsolved.length}))}</p>` : ''}
+    ${r.stops.map((s, i) => `<div style="margin:10px 0"><b>${esc(t('glStop', {n:i + 1}))}</b> <a class="btn small" data-pid="${esc(s.pid)}" href="https://play.upland.me/?prop_id=${encodeURIComponent(s.pid)}" target="_blank" rel="noopener">📍 ${esc(s.addr)}</a> <span class="small muted">${esc(s.hood || '')} · ${s.free ? '0' : n0(s.fee)} UPX</span>
+      ${s.steps.map((st, j) => `<div class="small" style="margin:6px 0 2px"><b>${esc(t('glAt', {s:title(st.kind)}))}</b></div>${st.crafts.map((c, x) => { const id = [g.name, s.pid, j, x, c.item, c.n].join('|');
+        return `<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:3px 0"><input type="checkbox" data-gtick="${esc(id)}"${TICKS[id] ? ' checked' : ''}> <span><b>${c.n} × ${esc(c.item)}</b> <span class="muted">${esc(c.ing.map(([n, q]) => q + ' ' + n).join(' + '))}</span></span></label>`; }).join('')}`).join('')}
+    </div>`).join('')}</details>`;
 }
 function viewGoals(){
-  ensureCity();
-  const cid = CITY || '32', key = [cid, DATA.date, DATA.items.map(i => i[2] + '.' + i[3]).join()].join('|');
-  if(GOALS.key !== key && GOALS.busy !== key) loadGoals(key, cid, DATA.items);
-  const cards = GOALS.key !== key ? `<div class="card muted">${esc(t('glWait'))}</div>`
-    : !GOALS.res ? `<div class="card status err">${esc(t('glErr'))}</div>`
-    : !GOALS.res.length ? `<div class="card muted">${esc(t('glNone'))}</div>`
-    : GOALS.res.map((g, k) => `<div class="card" style="margin:8px 0">
-        <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${k + 1}. ${thumb(g.name)}${esc(g.name)}</b><b>${g.ready ? esc(t('glReady')) : esc(t('glLeft', {n:n0(g.missing)}))}</b></div>
-        <progress value="${g.pct}" max="100" style="width:100%;height:14px" aria-label="${esc(g.name)}"></progress>
-        <div class="small muted">${esc(t('glHave', {pct:g.pct}))}</div>
-        ${g.miss.length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${g.miss.map(([n, q]) => `<span class="small" style="border:1px solid currentColor;border-radius:999px;padding:2px 9px;white-space:nowrap">${thumb(n)}<b>${n0(q)}</b> ${esc(n)}</span>`).join('')}</div>` : ''}
-      </div>`).join('');
-  const cs = (WORLD ? WORLD.cities : []).filter(c => c.kind === 'scan' && c.done).sort((a, b) => a.name.localeCompare(b.name));
+  ensureGoals();
+  const cid = goalCity(), cs = (WORLD ? WORLD.cities : []).filter(c => c.kind === 'scan' && c.done).sort((a, b) => a.name.localeCompare(b.name));
+  let cards;
+  if(GOALS.key !== goalKey()) cards = `<div class="card muted">${esc(t('glWait'))}</div>`;
+  else if(!GOALS.res) cards = `<div class="card status err">${esc(t('glErr'))}</div>`;
+  else {
+    const {prev, done, before} = goalPast();
+    cards = goalDone(done) + (GOALS.res.length ? GOALS.res.map((g, k) => {
+      const was = prev && prev.g[g.name] ? prev.g[g.name].miss : null, trail = before.map(h => h.g[g.name]).filter(Boolean).map(x => x.m).slice(-5);
+      const chip = ([n, q]) => { const d = was ? (was[n] || 0) - q : 0; return `<span class="small" style="border:1px solid currentColor;border-radius:999px;padding:2px 9px;white-space:nowrap">${thumb(n)}<b>${n0(q)}</b> ${esc(n)}${d ? ` <span class="muted">${d > 0 ? '▼' : '▲'}${n0(Math.abs(d))}</span>` : ''}</span>`; };
+      return `<div class="card" style="margin:8px 0;${g.ready ? READY : ''}">${goalHead(g, k)}
+        <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="small muted">${esc(t('glHave', {pct:g.pct}))}</span>${goalMove(g, prev)}</div>
+        ${trail.length ? `<div class="small muted">${esc(t('glWas'))} ${trail.concat(g.missing).map(n0).join(' → ')}</div>` : ''}
+        ${g.miss.length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${g.miss.map(chip).join('')}</div>` : ''}
+        ${goalRoute(g)}
+      </div>`;
+    }).join('') : `<div class="card muted">${esc(t('glNone'))}</div>`);
+  }
   return `<h2 style="margin:12px 0 4px">${esc(t('glH', {city:cityName()}))}</h2><p class="small muted">${esc(t('glN'))}</p>${cs.length ? `<div class="sel" style="margin:8px 0"><label class="small row" style="gap:6px">${esc(t('spCity'))} <select id="cityq">${cs.map(c => `<option value="${c.id}"${String(c.id) === String(cid) ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div>` : ''}${cards}`;
 }
+document.addEventListener('change', e => { const c = e.target.closest('[data-gtick]'); if(!c) return; if(c.checked) TICKS[c.dataset.gtick] = 1; else delete TICKS[c.dataset.gtick]; store.set(TICK_KEY, TICKS); });
 
 // a trove name that opens to the structures that give it
 const nameWith = n => { const p = PLACES.get(n); return p && p.structures.length ? `<details class="more"><summary><b>${esc(n)}</b></summary><div class="places">${esc(p.structures.join(', '))}${p.plants.length ? ` · ${esc(t('plantsLbl'))}: ${esc(p.plants.join(', '))}` : ''}</div></details>` : `<b>${esc(n)}</b>`; };
@@ -1735,8 +1830,9 @@ function srcCard(){
   el.innerHTML = `<div class="row"><b>${esc(t('srcTitle'))}</b>
       <div class="seg" id="srcSeg"><button type="button" data-src="rock" class="${SRC === 'rock' ? 'on' : ''}">${esc(t('srcRock'))}</button><button type="button" data-src="mine" class="${SRC === 'mine' ? 'on' : ''}" ${MINE ? '' : 'disabled'}>${esc(t('srcMine'))}</button></div>
       ${MINE ? `<button type="button" class="btn small" id="forget">${esc(t('forget'))}</button> <button type="button" class="btn small primary" id="dlclean" title="${esc(t('dlNote'))}">⬇ ${esc(t('dlClean'))}</button>` : ''}</div>
-    <label class="drop" id="drop" for="file">${esc(t('drop'))}<input type="file" id="file" accept=".har,.json,application/json" hidden></label>
+    <label class="drop" id="drop" for="file">${esc(t('drop'))}<input type="file" id="file" accept=".har,.json,application/json" multiple hidden></label>
     <div class="hint">${esc(t('private'))}</div>
+    <div class="hint">${SYNC ? `🔗 ${esc(t('sqOn'))} <button type="button" class="btn small" id="sqoff">${esc(t('sqOff'))}</button>` : esc(t('sqHow'))}</div>
     <div class="status ${STATUS_ERR ? 'err' : ''}" role="status">${esc(STATUS)}</div>`;
   document.getElementById('howto').textContent = t('howto');
 }
@@ -1789,6 +1885,7 @@ function draw(){
   if(!tabs.some(x => x[0] === tab)) tab = 'plan';
   const view = {plan:viewPlanTab, goals:viewGoals, hunt:viewMissing, craft:viewCraft, build:viewBuild, bank:viewBank, ref:viewRef}[tab] || viewPlanTab;
   app.innerHTML = `<div class="kpis">${kpi(`${n0(DATA.troves.found)}${DATA.troves.max ? ' / ' + n0(DATA.troves.max) : ''}`, t('kFound'))}${kpi(n0(A.craftN), t('kCraft'))}${kpi(n0(A.oneShort), t('kOne'))}${kpi(n0(A.blockers.length), t('kBlock'))}${st ? kpi(`${n0(st.current)}${st.max ? ' / ' + n0(st.max) : ''}`, t('kStamina')) : ''}${kpi(esc(DATA.date || '—'), t('kDate'))}</div>
+    ${tab === 'goals' ? '' : goalCard()}
     <nav class="boxtabs" id="tabs">${tabs.map(([id, ic, name, ct]) => `<button type="button" class="boxtab ${tab === id ? 'on' : ''}" data-tab="${id}"><span class="ic" aria-hidden="true">${ic}</span><span class="nm">${esc(name)}</span><span class="ct">${esc(ct === '' ? '' : ct)}</span></button>`).join('')}<span class="small muted" style="align-self:center;margin-left:auto;padding-left:10px" title="If this is not the newest, reload the page">v ${esc(PAGE_V)}</span></nav>
     <section>${view()}</section>`;
   foldify(app.querySelector('section'));
@@ -1842,11 +1939,12 @@ document.addEventListener('click', e => {
   const m = e.target.closest('[data-mode]'); if(m){ mode = m.dataset.mode; store.set('rut:troves:mode', mode); use(); draw(); return; }
   const s = e.target.closest('[data-src]'); if(s && !s.disabled){ SRC = s.dataset.src; store.set('rut:troves:src', SRC); use(); draw(); return; }
   if(e.target.closest('#dlclean') && MINE){ const text = JSON.stringify(MINE); if(TOKEN.test(text)) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'application/json'})); a.download = 'trove_balance-' + (MINE.date || new Date().toISOString().slice(0, 10)) + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); return; }
+  if(e.target.closest('#sqoff')){ SYNC = null; try{ localStorage.removeItem(SYNC_KEY); }catch{} draw(); return; }
   if(e.target.closest('#forget')){ MINE = null; try{ localStorage.removeItem(MINE_KEY); }catch{} SRC = 'rock'; store.set('rut:troves:src', SRC); STATUS = ''; use(); draw(); }
 });
 document.addEventListener('toggle', e => { const d = e.target; if(d && d.dataset && d.dataset.sp){ SPOPEN[d.dataset.sp] = d.open; store.set('rut:troves:spOpen', SPOPEN); } }, true);
 document.addEventListener('change', e => {
-  if(e.target.id === 'file') takeFile(e.target.files[0]);
+  if(e.target.id === 'file') takeFiles(e.target.files);
   const gk = {'g-bank':'bank', 'g-bonus':'bonus', 'g-discover':'discover', 'g-gold':'gold'}[e.target.id]; if(gk){ GOAL[gk] = e.target.checked; store.set('rut:troves:goal', GOAL); draw(); return; }
   if(e.target.id === 'bonusT'){ BONUS_T = Math.max(1, Math.min(500, Math.round(Number(e.target.value)) || 20)); store.set('rut:troves:bonusT', BONUS_T); draw(); return; }
   if(e.target.id === 'neigh'){ NEIGH = e.target.checked; store.set('rut:troves:neigh', NEIGH); return; }
@@ -1873,7 +1971,7 @@ document.addEventListener('input', e => {
 ['dragover', 'dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => {
   const z = e.target.closest && e.target.closest('#drop'); if(!z) return;
   e.preventDefault(); z.classList.toggle('over', ev === 'dragover');
-  if(ev === 'drop') takeFile(e.dataTransfer.files[0]);
+  if(ev === 'drop') takeFiles(e.dataTransfer.files);
 }));
 
 let ROCK = null;
