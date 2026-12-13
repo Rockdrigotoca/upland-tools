@@ -158,6 +158,74 @@ function rankTroves(ctx, file, rates, stock = stockOf(file), skip = null) {
   return rows;
 }
 
+// ---- the leaner mix ----
+// planOne picks each two-version recipe on its own, so ingredients shared further down are not weighed together. This starts from its
+// plan and keeps moving crafts from one version to the other while that leaves less to hunt. Seeded, so the same file gives the same plan.
+const MOVES = 250000, STEPS = [-64, -16, -4, -2, -1, 1, 2, 4, 16, 64];
+function lean(ctx, name, stock, cost){
+  const base = planOne(ctx, name, stock), plain = {missing:base.missing, miss:base.miss, crafts:base.crafts, after:materialise(base.stock)};
+  if(!base.missing) return plain;
+  const usable = x => (ctx.vers.get(x) || []).filter(v => v.at.length), order = [], state = new Map();
+  const visit = x => {
+    if(state.get(x) === 2) return true;
+    if(state.get(x) === 1) return false;
+    state.set(x, 1);
+    for(const v of usable(x)) for(const [y] of v.ing) if(!visit(y)) return false;
+    state.set(x, 2); order.push(x); return true;
+  };
+  if(!visit(name)) return plain;
+  order.reverse();   // what is made comes before what goes into it
+  const id = new Map(order.map((x, i) => [x, i])), vers = order.map(usable), ing = vers.map(vs => vs.map(v => v.ing.map(([y, q]) => [id.get(y), q])));
+  const held = order.map((x, i) => i ? stock.get(x) || 0 : 0), price = order.map(cost), demand = new Float64Array(order.length);
+  // split[i][k]: how many of item i are made with version k (the last version takes the rest)
+  const split = vers.map(vs => vs.slice(0, -1).map(() => 0));
+  for(const [x, v] of base.crafts){ const i = id.get(x); if(i != null){ const k = vers[i].indexOf(v); if(k >= 0 && k < split[i].length) split[i][k]++; } }
+  const run = out => {
+    let sum = 0; demand.fill(0); demand[0] = 1;
+    for(let i = 0; i < order.length; i++){
+      let need = demand[i] - held[i];
+      if(need <= 0) continue;
+      const vs = ing[i];
+      if(!vs.length){ sum += need * price[i]; if(out) out.miss.set(order[i], need); continue; }
+      for(let k = 0; k < vs.length; k++){
+        const n = k < vs.length - 1 ? Math.min(need, split[i][k]) : need;
+        if(!n) continue;
+        need -= n;
+        for(const [j, q] of vs[k]) demand[j] += q * n;
+        if(out) out.made[i].push([vers[i][k], n]);
+      }
+    }
+    return sum;
+  };
+  const multi = order.map((x, i) => i).filter(i => split[i].length);
+  if(!multi.length) return plain;
+  let seed = 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = n => Math.floor(rnd() * n);
+  let cur = run(), best = cur, kept = split.map(a => a.slice());
+  for(let m = 0; m < MOVES; m++){
+    const temp = Math.max(0.3, 4 * (1 - m / MOVES)), undo = [];
+    for(let c = [1, 1, 2, 3][pick(4)]; c; c--){
+      const i = multi[pick(multi.length)], k = pick(split[i].length); undo.push([i, k, split[i][k]]);
+      split[i][k] = rnd() < 0.95 ? Math.max(0, split[i][k] + STEPS[pick(STEPS.length)]) : (rnd() < 0.5 ? 0 : 5000);
+    }
+    const val = run();
+    if(val <= cur || rnd() < Math.exp((cur - val) / temp)){ cur = val; if(val < best - 1e-9){ best = val; kept = split.map(a => a.slice()); } }
+    else for(let u = undo.length - 1; u >= 0; u--) split[undo[u][0]][undo[u][1]] = undo[u][2];
+  }
+  kept.forEach((a, i) => { split[i] = a; });
+  const out = {miss:new Map(), made:order.map(() => [])}; run(out);
+  // craft children first, spending the stock; what is short is what has to be hunted
+  const after = new Map(stock), miss = new Map(), crafts = [];
+  for(let i = order.length - 1; i >= 0; i--) for(const [v, n] of out.made[i]) for(let c = 0; c < n; c++){
+    for(const [y, q] of v.ing){ const h = after.get(y) || 0; if(h < q){ miss.set(y, (miss.get(y) || 0) + q - h); after.set(y, 0); } else after.set(y, h - q); }
+    after.set(order[i], (after.get(order[i]) || 0) + 1); crafts.push([order[i], v]);
+  }
+  after.set(name, Math.max(0, (after.get(name) || 0) - 1));
+  let missing = 0, now = 0, was = 0;
+  for(const [x, n] of miss){ missing += n; now += n * cost(x); }
+  for(const [x, n] of base.miss) was += n * cost(x);
+  return now < was - 1e-9 ? {missing, miss, crafts, after} : plain;
+}
+
 // ---- her goals: the last troves she is after, one after the other ----
 // Unlike shopping() and rankTroves(), each goal here is measured on the stock the goals before it leave, so no ingredient counts twice.
 // A goal keeps the recipes it was first planned with, so that finding what it lists always brings it closer (a plan made afresh each
@@ -204,7 +272,7 @@ function follow(ctx, saved, name, stock) {
 }
 // Returns [{name, ready, missing, have, need, pct, miss: [[item, n]], crafts, before, plan}], easiest first the first time and in the
 // same order after that. `need` is what the plan takes (units out of her stock plus units still to hunt), `have` the part she holds.
-function goals(ctx, file, k = 4, saved = null) {
+function goals(ctx, file, k = 4, saved = null, cost = () => 1) {
   const stock = stockOf(file);
   let names = candidates(ctx, file);
   if (names.length > 8) {
@@ -216,9 +284,9 @@ function goals(ctx, file, k = 4, saved = null) {
     .sort((a, b) => a.e - b.e || a.m - b.m || a.n.localeCompare(b.n)).map(x => x.n);
   let cur = stock;
   return [...before, ...rest].slice(0, k).map(name => {
-    let r = planOne(ctx, name, cur), after = materialise(r.stock);
+    let r = lean(ctx, name, cur, cost), after = r.after;
     const old = saved && saved.plans && saved.plans[name] && follow(ctx, saved.plans[name], name, cur);
-    if (old && !(r.missing < old.missing - Math.max(5, old.missing / 10))) { r = old; after = old.after; }
+    if (old) { const now = effortOf(r.miss, ctx.rates), was = effortOf(old.miss, ctx.rates); if (!(now < was - Math.max(50, was / 20))) { r = old; after = old.after; } }
     let have = 0; for (const [x, v] of cur) have += Math.max(0, v - (after.get(x) || 0));
     const at = cur; cur = after;
     const need = have + r.missing;
@@ -316,7 +384,7 @@ self.TroveGoals = {
     const file = {items:Object.fromEntries(items.map(i => [i[0], [i[2], i[3], (i[4] || []).length || 1]]))};
     const ctx = useRoute(makeCtx(craft, city), route), options = candidates(ctx, file).sort();
     if(target && options.includes(target)) saved = {order:[target, ...((saved && saved.order) || []).filter(n => n !== target)], plans:(saved && saved.plans) || {}};
-    const list = goals(ctx, file, k, saved), memory = goalMemory(list);
+    const list = goals(ctx, file, k, saved, x => sendsFor(ctx.rates, x)), memory = goalMemory(list);
     for(const g of list){
       if(g.ready) g.route = craftRoute(ctx, file, {chosen:[g.name], crafts:g.crafts.map(([i, v]) => [i, v, g.name])}, g.before, {own:own && new Set(own)});
       // what has to be hunted, hardest first: [item, how many, 1 when the city's hunting places do not give it]

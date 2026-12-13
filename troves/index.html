@@ -690,7 +690,7 @@ function cityBar(){
 // ---------- goals ----------
 // The last troves, one after the other. Worked out in a worker (goals-worker.js); every new balance is remembered in this browser,
 // so the card can say how far you moved.
-const HIST_KEY = 'rut:troves:goalhist2', TICK_KEY = 'rut:troves:goalticks', PLAN_KEY = 'rut:troves:goalplan2', FOCUS_KEY = 'rut:troves:goaltarget';
+const HIST_KEY = 'rut:troves:goalhist2', TICK_KEY = 'rut:troves:goalticks', PLAN_KEY = 'rut:troves:goalplan3', FOCUS_KEY = 'rut:troves:goaltarget';
 let FOCUS = store.get(FOCUS_KEY, {}), GOALS = {key:null, res:null, busy:null}, GCRAFT = null, GWORK = null, HIST = store.get(HIST_KEY, {}), TICKS = store.get(TICK_KEY, {}), PLANS = store.get(PLAN_KEY, {});
 const goalCity = () => { ensureCity(); return CITY || '32'; };
 const goalKey = () => [SRC, goalCity(), FOCUS[SRC] || '', DATA.date, DATA.items.map(i => i[2] + '.' + i[3]).join()].join('|');
