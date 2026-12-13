@@ -57,6 +57,8 @@ BUILDUP=bool(os.environ.get('BUILDUP'))   # BUILDUP=1: every craft the city can 
 if PLAN_JSON:
     PLAN=[(it,tuple(sorted((x,qq) for x,qq in v)),pu) for it,v,pu in json.load(open(PLAN_JSON))]; MISSING=collections.Counter(); ASSUMED={}
     TARGETS=list(dict.fromkeys(pu[7:] for _,_,pu in PLAN if pu.startswith('unlock ')))
+    ASSUMED=json.loads(os.environ.get('ASSUMED_JSON','{}'))   # ASSUMED_JSON: raw items still to hunt; counted as held and flagged on the page
+    for k,v in ASSUMED.items(): STOCK[k]+=v
     print('plan from file',len(PLAN),'crafts')
 elif BUILDUP:
     st0=collections.Counter(STOCK); raw_plan=[]; MISSING=collections.Counter(); ASSUMED={}
@@ -102,14 +104,19 @@ OWNSET=set()   # OWN_FILE=data/helper/own/<user>/<city>.json: every property you
 if os.environ.get('OWN_FILE'): OWNSET={v[0] for v in json.load(open(os.environ['OWN_FILE']))['stops'].values()}
 GROUPS=bool(os.environ.get('ORDER_GROUPS'))   # ORDER_GROUPS=1: stops in this order: your own properties, then the QUAILWOOD ones, then the rest
 grp=lambda p:0 if p['pid'] in OWNSET else (1 if p['hood']==os.environ.get('FIRST_HOOD','QUAILWOOD') else 2)
+EXCLUDE={x for x in os.environ.get('EXCLUDE_PIDS','').split(',') if x}   # EXCLUDE_PIDS=pid,pid: properties the player cannot find or visit, never chosen as a stop
 props={}
 STAND={a['pid']:a['use'] for a in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),'data/troves/avoid.json')))['avoid']}   # never chosen as a stop
 for p in q['props']:
     if HOODS[p[4]]=='HOWARD BEACH': continue
     ks={norm(QN[i]) for i in p[5]}
+    if str(p[0]) in EXCLUDE: continue
     u=STAND.get(str(p[0]))
     pid_=u['pid'] if u else str(p[0])
     props[pid_]={'pid':pid_,'addr':u['addr'] if u else p[1],'lat':u['lat'] if u else p[2],'lng':u['lng'] if u else p[3],'hood':HOODS[p[4]],'kinds':ks,'raw':[QN[i] for i in p[5]]}
+for pid_,(addr_,lat_,lng_,hood_,names_) in json.loads(os.environ.get('EXTRA_OWN','{}')).items():   # EXTRA_OWN={pid:[address,lat,lng,hood,[structures]]}: your own buildings the city list does not have yet; free stops
+    OWNSET.add(pid_); old_=props.get(pid_,{})
+    props[pid_]={'pid':pid_,'addr':addr_,'lat':lat_,'lng':lng_,'hood':hood_,'kinds':set(old_.get('kinds',()))|{norm(n) for n in names_},'raw':list(old_.get('raw',[]))+list(names_)}
 def km(a,b): return math.hypot((a['lat']-b['lat'])*110.57,(a['lng']-b['lng'])*111.32*math.cos(math.radians(a['lat'])))
 VER={(str(c['prop']),norm(c['building'])) for c in sess}
 BAD={('81313162700822','community center')}

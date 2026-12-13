@@ -103,6 +103,8 @@ def load(cid, need):
     for pid, (addr, la, ln, fee) in json.loads(os.environ.get('EXTRA') or '{}').items():
         stands[pid] = (addr, la, ln)
         fees[pid] = fee
+    for pid in filter(None, os.environ.get('EXCLUDE_PIDS', '').split(',')):   # properties the player cannot find or visit
+        stands.pop(pid, None)
     return S, stands, fees, ownids
 
 
