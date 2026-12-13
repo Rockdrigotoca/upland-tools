@@ -317,6 +317,13 @@ let GOAL = Object.assign({bank:true, bonus:true, discover:true, gold:true}, stor
 let tab = store.get('rut:troves:tab', 'plan'), mode = store.get('rut:troves:mode', 'careful'), query = '';
 
 // ---------- reading a file ----------
+const isoOf = x => { const d = new Date(x); return x && !isNaN(d) ? d.toISOString() : null; };
+// shown in this computer's time: the day alone when the file does not say the hour
+function fileWhen(d){
+  if(!d.at) return d.date || '—';
+  const x = new Date(d.at), p = n => String(n).padStart(2, '0');
+  return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`;
+}
 function fromBalance(b){
   const items = b.categories.flatMap(c => c.items.map(i => [i.name, c.name, i.quantity, i.bankedLevel || 0, (i.bankingLevels || []).map(l => l.requiredTrovesCount)]));
   const recipes = b.discoveredRecipes.map(r => [r.name, r.ingredients.filter(g => (g.assetType || 'trove') === 'trove').map(g => [g.name, g.required])]);
@@ -331,21 +338,21 @@ function checkShape(j){
   if(!items.length || !recipes.length) return null;
   const st = j.stamina && num(j.stamina.current) ? {current:j.stamina.current, max:num(j.stamina.max) ? j.stamina.max : null} : null;
   const nt = (Array.isArray(j.newTroves) ? j.newTroves : []).filter(x => x && typeof x.name === 'string').slice(0, 60).map(x => ({name:x.name.slice(0, 80), category:String(x.category || '').slice(0, 30), structures:(x.structures || []).slice(0, 80).map(v => String(v).slice(0, 80)), plants:(x.plants || []).slice(0, 40).map(v => String(v).slice(0, 80)), craftAt:(x.craftAt || []).slice(0, 60).map(v => String(v).slice(0, 80))}));
-  return {format:FORMAT, date:String(j.date || '').slice(0, 10), troves:{found:num(j.troves && j.troves.found) ? j.troves.found : items.length, max:num(j.troves && j.troves.max) ? j.troves.max : null}, items, recipes, stamina:st, newTroves:nt};
+  return {format:FORMAT, date:String(j.date || '').slice(0, 10), at:isoOf(j.at), troves:{found:num(j.troves && j.troves.found) ? j.troves.found : items.length, max:num(j.troves && j.troves.max) ? j.troves.max : null}, items, recipes, stamina:st, newTroves:nt};
 }
 // A HAR holds your login, so the page never keeps it: it reads the HAR here, takes only the trove inventory out of it, and drops the rest.
 function fromHar(har){
-  let bal = null, stamina = null, search = null;
+  let bal = null, when = null, stamina = null, search = null;
   for(const e of (har.log.entries || [])){
     const c = e && e.response && e.response.content; if(!c || !c.text) continue;
     let body; try{ body = JSON.parse(c.encoding === 'base64' ? atob(c.text) : c.text); }catch{ continue; }
     const url = String((e.request && e.request.url) || '').split('?')[0];
     if(Array.isArray(body) && body.length && body[0] && body[0].locations && body[0].name) search = body;
-    else if(body && body.discoveredRecipes && body.categories) bal = body;
+    else if(body && body.discoveredRecipes && body.categories){ bal = body; when = isoOf(e.startedDateTime) || when; }
     else if(url.endsWith('/stamina/total') && body && typeof body.current === 'number') stamina = body;
   }
   if(!bal) return null;
-  const d = fromBalance(bal); if(stamina) d.stamina = {current:stamina.current, max:stamina.max};
+  const d = fromBalance(bal); if(when){ d.at = when; d.date = when.slice(0, 10); } if(stamina) d.stamina = {current:stamina.current, max:stamina.max};
   if(search && PLACES){   // troves this player can see that our list does not have
     d.newTroves = search.filter(x => !PLACES.has(x.name) && ((x.locations && (x.locations.structures || []).length) || (x.locations && (x.locations.plants || []).length) || (x.recipe || []).length)).slice(0, 60)
       .map(x => ({name:String(x.name).slice(0, 80), category:String(x.category || '').slice(0, 30), structures:((x.locations || {}).structures || []).slice(0, 80).map(v => String(v).slice(0, 80)), plants:((x.locations || {}).plants || []).slice(0, 40).map(v => String(v).slice(0, 80)), craftAt:[...new Set((x.recipe || []).map(r => String(r.location).slice(0, 80)))].slice(0, 60)}));
@@ -370,7 +377,7 @@ function fromSession(s, base){
   const recipes = base.recipes.slice(), have = new Set(recipes.map(r => r[0])), held = new Set(items.map(i => i[0]));
   if(ROCK && base !== ROCK) for(const r of ROCK.recipes) if(held.has(r[0]) && !have.has(r[0])) recipes.push(r);
   const at = new Date(s.inventory.at || s.createdAt || Date.now());
-  return {format:FORMAT, date:(isNaN(at) ? new Date() : at).toISOString().slice(0, 10), troves:{found, max:base.troves.max || (ROCK && ROCK.troves.max)}, items, recipes, stamina:null, newTroves:base.newTroves, unknown};
+  return {format:FORMAT, date:(isNaN(at) ? new Date() : at).toISOString().slice(0, 10), at:(isNaN(at) ? new Date() : at).toISOString(), troves:{found, max:base.troves.max || (ROCK && ROCK.troves.max)}, items, recipes, stamina:null, newTroves:base.newTroves, unknown};
 }
 // A file saved here from a session merged on an old one has troves with no banking amounts: they are filled in from the newest file.
 function repair(d){
@@ -420,13 +427,14 @@ async function takeFiles(list){
   const read = [];
   for(const f of files){
     if(f.size > MAX_HAR){ read.push({err:'upErrBig'}); continue; }
-    const text = await f.text(); read.push({text, session:/"kind"\s*:\s*"trove-hunting-session"/.test(text.slice(0, 600))});
+    const text = await f.text(); read.push({text, at:f.lastModified, session:/"kind"\s*:\s*"trove-hunting-session"/.test(text.slice(0, 600))});
   }
   read.sort((a, b) => Number(!a.session) - Number(!b.session));
   let body = null, msg = '', err = '';
   for(const x of read){
     const r = x.err ? x : readText(x.text);
     if(r.err){ err = t(r.err); continue; }
+    if(!r.data.at) r.data.at = isoOf(x.at);   // a balance saved on its own does not say when: the file's own time
     MINE = r.data; store.set(MINE_KEY, MINE); SRC = 'mine'; store.set('rut:troves:src', SRC);
     msg = t(r.session ? (r.borrowed ? 'loadedSesRock' : 'loadedSes') : 'loaded', {n:MINE.items.length, r:MINE.recipes.length, d:MINE.date || '?'});
     if(r.unknown) msg += ' ' + t('sesGap', {n:r.unknown});
@@ -691,7 +699,7 @@ function remember(key, res){
   const at = SRC + '|' + goalCity(), list = HIST[at] || [];
   const stock = [DATA.date, DATA.items.map(i => i[2] + '.' + i[3]).join()].join('|');
   if(list.length && list[list.length - 1].key === stock) list.pop();
-  list.push({key:stock, d:DATA.date || '?', g:Object.fromEntries(res.map(x => [x.name, {m:x.missing, miss:Object.fromEntries(x.miss)}]))});
+  list.push({key:stock, d:fileWhen(DATA), g:Object.fromEntries(res.map(x => [x.name, {m:x.missing, miss:Object.fromEntries(x.miss)}]))});
   HIST[at] = list.slice(-12); store.set(HIST_KEY, HIST);
 }
 function ensureGoals(){
@@ -1923,7 +1931,7 @@ function draw(){
   for(let i = tabs.length - 1; i >= 0; i--) if(hide[tabs[i][0]]) tabs.splice(i, 1);
   if(!tabs.some(x => x[0] === tab)) tab = 'plan';
   const view = {plan:viewPlanTab, goals:viewGoals, hunt:viewMissing, craft:viewCraft, build:viewBuild, bank:viewBank, ref:viewRef}[tab] || viewPlanTab;
-  app.innerHTML = `<div class="kpis">${kpi(`${n0(DATA.troves.found)}${DATA.troves.max ? ' / ' + n0(DATA.troves.max) : ''}`, t('kFound'))}${kpi(n0(A.craftN), t('kCraft'))}${kpi(n0(A.oneShort), t('kOne'))}${kpi(n0(A.blockers.length), t('kBlock'))}${st ? kpi(`${n0(st.current)}${st.max ? ' / ' + n0(st.max) : ''}`, t('kStamina')) : ''}${kpi(esc(DATA.date || '—'), t('kDate'))}</div>
+  app.innerHTML = `<div class="kpis">${kpi(`${n0(DATA.troves.found)}${DATA.troves.max ? ' / ' + n0(DATA.troves.max) : ''}`, t('kFound'))}${st ? kpi(`${n0(st.current)}${st.max ? ' / ' + n0(st.max) : ''}`, t('kStamina')) : ''}${kpi(esc(fileWhen(DATA)), t('kDate'))}</div>
     ${focusCard()}
     ${tab === 'goals' ? '' : goalCard()}
     <nav class="boxtabs" id="tabs">${tabs.map(([id, ic, name, ct]) => `<button type="button" class="boxtab ${tab === id ? 'on' : ''}" data-tab="${id}"><span class="ic" aria-hidden="true">${ic}</span><span class="nm">${esc(name)}</span><span class="ct">${esc(ct === '' ? '' : ct)}</span></button>`).join('')}<span class="small muted" style="align-self:center;margin-left:auto;padding-left:10px" title="If this is not the newest, reload the page">v ${esc(PAGE_V)}</span></nav>
