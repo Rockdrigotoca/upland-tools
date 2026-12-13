@@ -309,16 +309,21 @@ function craftRoute(ctx, file, ready, stock = stockOf(file), {own = null, maxSto
 
 
 self.TroveGoals = {
-  // items: [[name, category, quantity, banked level, banking levels]] (the page's inventory); own: ids of the player's properties
-  // (free stops); saved: the memory returned by the last call for this player and city. A goal that is ready also gets its craft route.
-  compute(items, craft, city, route, own = null, saved = null, k = 4){
-    const file = {items:Object.fromEntries(items.map(i => [i[0], [i[2], i[3], (i[4] || []).length]]))};
-    const ctx = useRoute(makeCtx(craft, city), route), list = goals(ctx, file, k, saved), memory = goalMemory(list);
+  // items: [[name, category, quantity, banked level, banking levels]] (the page's inventory; every row is a trove that was found).
+  // own: ids of the player's properties (free stops); saved: the memory returned by the last call for this player and city;
+  // target: the trove they are after, counted first against all their stock. A goal that is ready also gets its craft route.
+  compute(items, craft, city, route, own = null, saved = null, target = null, k = 4){
+    const file = {items:Object.fromEntries(items.map(i => [i[0], [i[2], i[3], (i[4] || []).length || 1]]))};
+    const ctx = useRoute(makeCtx(craft, city), route), options = candidates(ctx, file).sort();
+    if(target && options.includes(target)) saved = {order:[target, ...((saved && saved.order) || []).filter(n => n !== target)], plans:(saved && saved.plans) || {}};
+    const list = goals(ctx, file, k, saved), memory = goalMemory(list);
     for(const g of list){
       if(g.ready) g.route = craftRoute(ctx, file, {chosen:[g.name], crafts:g.crafts.map(([i, v]) => [i, v, g.name])}, g.before, {own:own && new Set(own)});
+      // what has to be hunted, hardest first: [item, how many, 1 when the city's hunting places do not give it]
+      g.hunt = g.miss.map(([x, n]) => [x, n, ctx.rates && ctx.rates.get(x) > 0 ? 0 : 1, n * sendsFor(ctx.rates, x)]).sort((a, b) => b[3] - a[3] || b[1] - a[1]).map(h => h.slice(0, 3));
       delete g.crafts; delete g.before; delete g.plan;
     }
-    return {list, memory};
+    return {list, memory, options};
   }
 };
 })();
