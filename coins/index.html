@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rockdrigo’s Nomentano Coins</title>
+<link rel="stylesheet" href="../shared/theme.css">
+<style>
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.row .who{min-width:0;flex:1 1 14rem}
+.row .t{font-weight:600;overflow-wrap:anywhere}
+.row .s{font-size:.8125rem;color:var(--muted)}
+.row.off{opacity:.65}
+.cut{border-top:2px dashed var(--muted);padding-top:6px;margin-top:6px;font-size:.8125rem;color:var(--muted)}
+.tools-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=search]{border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--surface);max-width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header id="site-header"></header>
+  <div class="kpis" id="kpis"></div>
+  <div class="tools-bar">
+    <button type="button" class="btn" id="reload" data-i="reload"></button>
+    <span class="status" id="status" role="status"></span>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <main id="view"></main>
+  <footer id="site-footer"></footer>
+</div>
+<script src="../shared/site.js"></script>
+<script src="../shared/upland.js"></script>
+<script>
+"use strict";
+const {t, esc, store} = Site;
+Site.register({
+  en:{
+    title:'Rockdrigo’s Nomentano Coins', subtitle:'One Rome Nomentano Coin for every property in Nomentano.',
+    reload:'↻ Check the showroom again', loading:'Reading the showroom…', checking:'Checking who bought…',
+    liveOk:'Showroom read at {time}. Owners and coins as of {date}.', liveErr:'Could not read the showroom. Showing the saved data from {date}.',
+    noData:'No saved data yet.',
+    delivered:'Delivered to players', waitingK:'Reserved, not bought', missing:'Still to reserve', made:'Coins made (cap {max})', slots:'Showroom slots free (of 100)',
+    tabQueue:'Next round', tabAll:'Everyone', tabSkip:'Not buying', tabMine:'My properties',
+    queueNote:'Your first list goes first, then everyone A to Z. Once someone is served they move down to the next turn. Reservations in the showroom are picked up on their own.',
+    turnH:'Turn {n}', first:'first list', cut:'The showroom is full after this line: {n} players fit now.',
+    props:'{n} properties', prop1:'1 property', owns:'has {n}', resv:'{n} reserved', miss:'{n} missing', noProps:'no property found in Nomentano',
+    reserve:'✓ Reserved {n}', copy:'Copy name', copied:'Copied', skip:'Not buying', back:'Put back', undo:'Undo', refresh:'↻',
+    waitingH:'Reserved, waiting to buy', since:'days waiting: {n}', over:'⚠ {n} more reserved than they need', today:'reserved today', pays:'they pay {price} UPX',
+    expired:'⚠ listing date {date} has passed', pricey:'⚠ costs more than the others: {price} UPX', marked:'marked by you, not in the showroom yet',
+    release:'⚠ release their {n} reserved in the showroom',
+    queueEmpty:'Nobody left to reserve for right now.', search:'Find a player', colPlayer:'Player', colProps:'Properties', colOwns:'Has', colPlaced:'Placed', colResv:'Reserved', colMiss:'Missing',
+    done:'✓ complete', skipEmpty:'Nobody is marked as not buying.',
+    mineNote:'Spare coins: {n}. Each link opens one of your properties with a spare coin ready to place. After placing, tap ↻.',
+    mineDone:'Every one of your {n} properties in Nomentano has a coin.', place:'Open and place', has:'✓ has a coin', hasNot:'○ no coin yet', noSpare:'no spare coin',
+    refreshMe:'↻ Check my coins', export:'Save a backup of my marks', import:'Load a backup', imported:'Backup loaded.', badFile:'That file is not a backup from this page.'
+  },
+  es:{
+    title:'Las Monedas de Nomentano de Rockdrigo', subtitle:'Una Rome Nomentano Coin por cada propiedad en Nomentano.',
+    reload:'↻ Revisar el showroom otra vez', loading:'Leyendo el showroom…', checking:'Revisando quién compró…',
+    liveOk:'Showroom leído a las {time}. Dueños y monedas al {date}.', liveErr:'No se pudo leer el showroom. Se muestran los datos guardados del {date}.',
+    noData:'Todavía no hay datos guardados.',
+    delivered:'Entregadas a jugadores', waitingK:'Reservadas sin comprar', missing:'Faltan por reservar', made:'Monedas hechas (tope {max})', slots:'Lugares libres en el showroom (de 100)',
+    tabQueue:'Siguiente ronda', tabAll:'Todos', tabSkip:'No compran', tabMine:'Mis propiedades',
+    queueNote:'Primero va tu lista inicial, luego todos de la A a la Z. Quien ya recibió pasa al siguiente turno. Las reservas del showroom se detectan solas.',
+    turnH:'Turno {n}', first:'lista inicial', cut:'El showroom se llena después de esta línea: ahora caben {n} jugadores.',
+    props:'{n} propiedades', prop1:'1 propiedad', owns:'tiene {n}', resv:'{n} reservadas', miss:'faltan {n}', noProps:'sin propiedades en Nomentano',
+    reserve:'✓ Reservé {n}', copy:'Copiar nombre', copied:'Copiado', skip:'No compra', back:'Regresar', undo:'Deshacer', refresh:'↻',
+    waitingH:'Reservadas, esperando compra', since:'días esperando: {n}', over:'⚠ {n} reservadas de más', today:'reservado hoy', pays:'pagan {price} UPX',
+    expired:'⚠ la fecha del listado ({date}) ya pasó', pricey:'⚠ cuesta más que las demás: {price} UPX', marked:'marcado por ti, aún no está en el showroom',
+    release:'⚠ libera sus {n} reservadas en el showroom',
+    queueEmpty:'Por ahora no queda nadie a quien reservar.', search:'Buscar jugador', colPlayer:'Jugador', colProps:'Propiedades', colOwns:'Tiene', colPlaced:'Puestas', colResv:'Reservadas', colMiss:'Faltan',
+    done:'✓ completo', skipEmpty:'Nadie está marcado como que no compra.',
+    mineNote:'Monedas de sobra: {n}. Cada enlace abre una propiedad tuya con una moneda lista para poner. Después toca ↻.',
+    mineDone:'Tus {n} propiedades en Nomentano ya tienen moneda.', place:'Abrir y poner', has:'✓ tiene moneda', hasNot:'○ sin moneda', noSpare:'sin moneda de sobra',
+    refreshMe:'↻ Revisar mis monedas', export:'Guardar respaldo de mis marcas', import:'Cargar un respaldo', imported:'Respaldo cargado.', badFile:'Ese archivo no es un respaldo de esta página.'
+  },
+  en_cunk:{
+    subtitle:'The story of one man, one coin, and roughly one thousand six hundred places to put it.',
+    queueNote:'Your first list goes first, then everyone A to Z, which is an order humanity invented so nobody could complain. Once served, they go to the next turn.',
+    queueEmpty:'Nobody is left to reserve for. Historians call this a pause.'
+  },
+  es_cunk:{
+    subtitle:'La historia de un hombre, una moneda y como mil seiscientos lugares donde ponerla.',
+    queueNote:'Primero tu lista inicial, luego todos de la A a la Z, un orden que la humanidad inventó para que nadie se queje. Quien ya recibió pasa al siguiente turno.',
+    queueEmpty:'No queda nadie a quien reservar. Los historiadores llaman a esto una pausa.'
+  }
+});
+
+const ME = 'rockdrigo', SHOP_PROPERTY = '82119209589738', SLOTS = 100, ROUND = 5, FAIR_PRICE = 131;
+// The first turn, in this order, with how many each gets on it.
+const FIRST = [['casikmar',5],['karajohn',5],['maikn1',5],['eyanray2k',6],['duopy3',4],['cdnstation',4],['drifter_',5],['uplandinger',5],['lightningleg',5]];
+const PRI = Object.fromEntries(FIRST.map(([u, n], i) => [u, {i, n}]));
+
+let DATA = null, LIVE = null, tab = 'queue', query = '';
+let skip = store.get('rut:coins:skip', {});     // {user: true}
+let marks = store.get('rut:coins:marks', {});   // {user: coins they will have once the reservation you made shows up}
+let fresh = store.get('rut:coins:fresh', {});   // {user: {at, coins}} re-read from the browser since the last data job
+let lastMark = null;
+const $ = s => document.querySelector(s);
+const status = (msg, err) => { const el = $('#status'); el.textContent = msg; el.classList.toggle('err', !!err); };
+const dateFmt = d => new Date(d).toLocaleDateString(Site.locale(), {day:'numeric', month:'short'});
+
+const coinsOf = u => (fresh[u] && fresh[u].at > DATA.updatedAt) ? fresh[u].coins : (DATA.players[u]?.coins || []);
+const reserved = () => LIVE ? LIVE.reserved : DATA.reserved;
+
+function players(){
+  const names = new Set([...Object.keys(DATA.players), ...Object.keys(reserved()), ...FIRST.map(x => x[0])]);
+  names.delete(ME);
+  return [...names].map(u => {
+    const p = DATA.players[u] || {props:[], coins:[]}, coins = coinsOf(u), r = reserved()[u];
+    const props = p.props.length, owns = coins.length, resv = r ? r.n : 0;
+    const got = Math.max(owns + resv, marks[u] || 0);
+    const need = Math.max(0, props - got);
+    const turn = Math.floor((got + 1) / ROUND);    // 4, 5 or 6 coins count as one turn served
+    const pri = turn === 0 ? PRI[u] : null;
+    const next = !need ? 0 : Math.min(need, pri ? Math.max(1, pri.n - got) : ROUND);
+    const pending = resv > 0 || (marks[u] || 0) > owns + resv;
+    const placed = new Set(coins.filter(c => c[2] && p.props.some(x => x[0] === c[2])).map(c => c[2])).size;
+    return {u, props, owns, resv, got, need, turn, pri, next, pending, placed, r, skip:!!skip[u]};
+  }).sort((a, b) => a.u.localeCompare(b.u));
+}
+
+function mine(){
+  const p = DATA.players[ME] || {props:[], coins:[]}, coins = coinsOf(ME);
+  const ids = new Set(p.props.map(x => x[0]));
+  const onProp = new Set(coins.filter(c => !c[3] && ids.has(c[2])).map(c => c[2]));
+  // Spare: not for sale, and either not on a map or one of the pile parked at the showroom (one stays there if it is yours).
+  const parked = coins.filter(c => !c[3] && c[2] === SHOP_PROPERTY);
+  const spare = [...coins.filter(c => !c[3] && !c[2]), ...parked.slice(ids.has(SHOP_PROPERTY) ? 1 : 0)];
+  return {props:p.props, onProp, spare};
+}
+
+function facts(p){
+  if(!p.props) return t('noProps');
+  return [p.props === 1 ? t('prop1') : t('props', {n:p.props}), t('owns', {n:p.owns}), p.resv ? t('resv', {n:p.resv}) : null, t('miss', {n:p.need})].filter(Boolean).join(' · ');
+}
+const btn = (act, u, label, cls = '') => `<button type="button" class="btn small ${cls}" data-act="${act}" data-u="${esc(u)}">${esc(label)}</button>`;
+const row = (p, sub, acts, off) => `<div class="row${off ? ' off' : ''}"><div class="who"><div class="t">${esc(p.u)}</div><div class="s">${sub}</div></div><div class="acts">${acts}</div></div>`;
+
+function waitingLine(p){
+  const bits = [facts(p)];
+  if(p.r){
+    const days = Math.max(0, Math.floor((Date.now() - new Date(p.r.since + 'Z')) / 864e5));
+    bits.push(days ? t('since', {n:days}) : t('today'));
+    if(p.r.max > FAIR_PRICE) bits.push(t('pricey', {price:p.r.max}));
+    else if(p.r.min) bits.push(t('pays', {price:p.r.min}));
+    if(p.r.expires && new Date(p.r.expires + 'Z') < new Date()) bits.push(t('expired', {date:dateFmt(p.r.expires + 'Z')}));
+    const over = p.owns + p.resv - p.props;
+    if(over > 0) bits.push(t('over', {n:Math.min(over, p.resv)}));
+  } else bits.push(t('marked'));
+  return bits.map(esc).join(' · ');
+}
+
+function queueView(list){
+  const q = list.filter(p => !p.skip && !p.pending && p.need > 0)
+    .sort((a, b) => a.turn - b.turn || (a.pri ? a.pri.i : 1e9) - (b.pri ? b.pri.i : 1e9) || a.u.localeCompare(b.u));
+  let free = SLOTS - (LIVE ? LIVE.used : 0), fit = 0;
+  while(fit < q.length && q[fit].next <= free){ free -= q[fit].next; fit++; }
+  let html = `<p class="note">${esc(t('queueNote'))}</p>`;
+  if(lastMark) html += `<div class="tools-bar">${btn('unmark', lastMark, `${t('undo')}: ${lastMark}`)}</div>`;
+  if(!q.length) html += `<div class="empty">${esc(t('queueEmpty'))}</div>`;
+  html += '<div class="list">';
+  let turn = null;
+  q.forEach((p, i) => {
+    if(p.turn !== turn){ turn = p.turn; html += `<div class="group-h"><h3>${esc(t('turnH', {n:turn + 1}))}</h3></div>`; }
+    if(LIVE && i === fit) html += `<div class="cut">${esc(t('cut', {n:fit}))}</div>`;
+    html += row(p, esc(facts(p)) + (p.pri ? ` · <span class="badge">★ ${esc(t('first'))}</span>` : ''),
+      btn('reserve', p.u, t('reserve', {n:p.next}), 'primary') + btn('copy', p.u, t('copy')) + btn('skip', p.u, t('skip')));
+  });
+  html += '</div>';
+  const w = list.filter(p => !p.skip && p.pending);
+  if(w.length){
+    html += `<div class="group-h"><h3>${esc(t('waitingH'))} (${w.length})</h3></div><div class="list">` +
+      w.map(p => row(p, waitingLine(p), (p.turn === 0 && p.next && !marks[p.u] ? btn('reserve', p.u, t('reserve', {n:p.next})) : '') + btn('refresh', p.u, t('refresh')) + (p.r ? '' : btn('unmark', p.u, t('undo'))) + btn('skip', p.u, t('skip')), true)).join('') + '</div>';
+  }
+  return html;
+}
+
+function allRows(list){
+  return list.filter(p => p.u.includes(query)).map(p => `<tr><td>${esc(p.u)}${p.skip ? ' ✕' : ''}</td><td class="num">${p.props}</td><td class="num">${p.owns}</td>
+    <td class="num">${p.placed}</td><td class="num">${p.resv}</td><td class="num">${p.props && p.owns >= p.props ? esc(t('done')) : p.need}</td><td>${btn('refresh', p.u, t('refresh'))}</td></tr>`).join('');
+}
+function allView(list){
+  return `<div class="tools-bar"><input type="search" id="q" placeholder="${esc(t('search'))}" value="${esc(query)}"></div>
+    <div class="tablewrap"><table><thead><tr><th>${esc(t('colPlayer'))}</th><th class="num">${esc(t('colProps'))}</th><th class="num">${esc(t('colOwns'))}</th><th class="num">${esc(t('colPlaced'))}</th><th class="num">${esc(t('colResv'))}</th><th class="num">${esc(t('colMiss'))}</th><th></th></tr></thead>
+    <tbody id="rows">${allRows(list)}</tbody></table></div>`;
+}
+
+function skipView(list){
+  const s = list.filter(p => p.skip);
+  return (s.length ? '<div class="list">' + s.map(p => row(p, esc(facts(p)) + (p.resv ? ` · <span class="short">${esc(t('release', {n:p.resv}))}</span>` : ''), btn('unskip', p.u, t('back')))).join('') + '</div>'
+    : `<div class="empty">${esc(t('skipEmpty'))}</div>`) +
+    `<div class="tools-bar" style="margin-top:14px"><button type="button" class="btn small" data-act="export">${esc(t('export'))}</button>
+     <label class="btn small">${esc(t('import'))}<input type="file" id="imp" accept=".json" class="hidden"></label></div>`;
+}
+
+function mineView(){
+  const m = mine(), left = m.props.filter(x => !m.onProp.has(x[0]));
+  let k = 0;
+  return `<div class="tools-bar">${btn('refresh', ME, t('refreshMe'))}</div>
+    <p class="note">${esc(left.length ? t('mineNote', {n:m.spare.length}) : t('mineDone', {n:m.props.length}))}</p><div class="list">` +
+    [...left, ...m.props.filter(x => m.onProp.has(x[0]))].map(([id, address]) => {
+      const has = m.onProp.has(id), coin = has ? null : m.spare[k++];
+      const act = has ? '' : coin ? `<a class="btn small primary" target="_blank" rel="noopener" href="https://play.upland.me/property-development-v2/${esc(id)}/outdoor-decor/${coin[0]}">${esc(t('place'))}</a>` : `<span class="small muted">${esc(t('noSpare'))}</span>`;
+      return `<div class="row${has ? ' off' : ''}"><div class="who"><div class="t">${esc(address)}</div><div class="s">${esc(t(has ? 'has' : 'hasNot'))}</div></div><div class="acts">${act}</div></div>`;
+    }).join('') + '</div>';
+}
+
+function render(){
+  if(!DATA) return;
+  const list = players(), m = mine();
+  const sum = f => list.reduce((a, p) => a + f(p), 0);
+  const kpi = (v, l) => `<div class="kpi"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`;
+  $('#kpis').innerHTML = kpi(sum(p => Math.min(p.owns, p.props)), t('delivered')) + kpi(sum(p => p.resv), t('waitingK'))
+    + kpi(sum(p => p.skip ? 0 : p.need), t('missing')) + kpi(DATA.supply.issued, t('made', {max:DATA.supply.max}))
+    + kpi(LIVE ? SLOTS - LIVE.used : '—', t('slots'));
+  const tabs = [['queue', 'tabQueue', list.filter(p => !p.skip && !p.pending && p.need > 0).length], ['all', 'tabAll', list.length],
+    ['skip', 'tabSkip', list.filter(p => p.skip).length], ['mine', 'tabMine', m.props.filter(x => !m.onProp.has(x[0])).length]];
+  $('#tabs').innerHTML = tabs.map(([k, label, n]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${esc(t(label))}<span class="n">${n}</span></button>`).join('');
+  $('#view').innerHTML = tab === 'queue' ? queueView(list) : tab === 'all' ? allView(list) : tab === 'skip' ? skipView(list) : mineView();
+}
+
+async function readCoins(u){
+  const decor = await Upland.getJSON(`${Upland.API}/nft/assets/v2/outdoor-decors/${encodeURIComponent(u)}`);
+  const coins = decor.filter(x => x.metadata?.displayName === DATA.coin)
+    .map(x => [x.dgoodId, x.serialNumber, x.metadata.property ? String(x.metadata.property.id) : null, x.activeNftLock?.reason === 'nft_shop'])
+    .sort((a, b) => a[1] - b[1]);
+  fresh[u] = {at:new Date().toISOString(), coins};
+  store.set('rut:coins:fresh', fresh);
+}
+
+async function readShop(){
+  const items = await Upland.shopItems(DATA.shop);
+  const res = {};
+  for(const i of items){
+    const u = i.reservation?.username;
+    if(!u || i.tokenDisplayName !== DATA.coin) continue;
+    const r = res[u] ||= {n:0, since:(DATA.reserved[u]?.since || i.listingApprovedAt || new Date().toISOString()).slice(0, 19), min:null, max:0, expires:null};
+    r.n++;
+    r.max = Math.max(r.max, i.totalPrice); r.min = r.min == null ? i.totalPrice : Math.min(r.min, i.totalPrice);
+    const e = (i.listingExpiresAt || '').slice(0, 19);
+    if(e && (!r.expires || e < r.expires)) r.expires = e;
+  }
+  return {reserved:res, used:items.length};
+}
+
+async function load(){
+  status(t('loading'));
+  const before = LIVE ? LIVE.reserved : DATA.reserved;
+  try{
+    LIVE = await readShop();
+  }catch{ status(t('liveErr', {date:dateFmt(DATA.updatedAt)}), true); render(); return; }
+  // Anyone with fewer reservations than before has probably bought (or been released): read their coins again.
+  const changed = [...new Set([...Object.keys(before), ...Object.keys(marks)])]
+    .filter(u => (before[u]?.n || 0) > (LIVE.reserved[u]?.n || 0) || (marks[u] && !LIVE.reserved[u]));
+  if(changed.length){ status(t('checking')); await Upland.pool(changed.slice(0, 20), 3, readCoins); }
+  // A mark of yours is finished once the showroom (or what they own) has caught up with it.
+  for(const u of Object.keys(marks)) if(coinsOf(u).length + (LIVE.reserved[u]?.n || 0) >= marks[u]) delete marks[u];
+  store.set('rut:coins:marks', marks);
+  status(t('liveOk', {time:new Date().toLocaleTimeString(Site.locale(), {hour:'2-digit', minute:'2-digit'}), date:dateFmt(DATA.updatedAt)}));
+  render();
+}
+
+document.addEventListener('click', async e => {
+  const tb = e.target.closest('#tabs [data-tab]');
+  if(tb){ tab = tb.dataset.tab; render(); return; }
+  if(e.target.closest('#reload')){ if(DATA) load(); return; }
+  const b = e.target.closest('[data-act]');
+  if(!b) return;
+  const {act, u} = b.dataset;
+  if(act === 'reserve'){ const p = players().find(x => x.u === u); marks[u] = p.got + p.next; lastMark = u; }
+  if(act === 'unmark'){ delete marks[u]; lastMark = null; }
+  if(act === 'skip') skip[u] = true;
+  if(act === 'unskip') delete skip[u];
+  if(act === 'copy'){ navigator.clipboard?.writeText(u).then(() => { b.textContent = t('copied'); }); return; }
+  if(act === 'refresh'){ b.disabled = true; try{ await readCoins(u); }catch(err){ status(String(err.message), true); } }
+  if(act === 'export'){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({tool:'coins', skip, marks})], {type:'application/json'}));
+    a.download = 'nomentano-coins-backup.json'; a.click(); URL.revokeObjectURL(a.href); return;
+  }
+  store.set('rut:coins:skip', skip); store.set('rut:coins:marks', marks);
+  render();
+});
+document.addEventListener('input', e => { if(e.target.id === 'q'){ query = e.target.value.trim().toLowerCase(); $('#rows').innerHTML = allRows(players()); } });
+document.addEventListener('change', async e => {
+  if(e.target.id !== 'imp' || !e.target.files[0]) return;
+  try{
+    const d = JSON.parse(await e.target.files[0].text());
+    if(d.tool !== 'coins') throw 0;
+    skip = d.skip || {}; marks = d.marks || {};
+    store.set('rut:coins:skip', skip); store.set('rut:coins:marks', marks);
+    status(t('imported')); render();
+  }catch{ status(t('badFile'), true); }
+});
+
+Site.mount({onChange: render});
+(async () => {
+  try{ DATA = await Upland.getJSON('../data/coins/nomentano.json', {cache:'no-cache'}); }
+  catch{ status(t('noData'), true); return; }
+  render(); load();
+})();
+</script>
+</body>
+</html>

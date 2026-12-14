@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Jobs to run now, comma separated: prices, buy, collections, swaps, ledger, pulse, structures, fees, reach. Empty = the COLLECTORS variable.'
+        description: 'Jobs to run now, comma separated: prices, buy, collections, swaps, ledger, pulse, structures, fees, reach, coins. Empty = the COLLECTORS variable.'
         default: ''
 
 permissions:
@@ -129,6 +129,18 @@ jobs:
         if: contains(format(',{0},', env.JOBS), ',pulse,')
         run: |
           bash tools/commit_data.sh "data: refresh neighbourhood pulse" data/pulse
+
+      # 5b. Who has a Rome Nomentano Coin (Rockdrigo's Nomentano Coins): about 1,900 small and not so small reads.
+      - name: Nomentano coins
+        if: contains(format(',{0},', env.JOBS), ',coins,')
+        continue-on-error: true
+        timeout-minutes: 60
+        run: python3 tools/collect_coins.py
+
+      - name: Save Nomentano coins
+        if: contains(format(',{0},', env.JOBS), ',coins,')
+        run: |
+          bash tools/commit_data.sh "data: refresh Nomentano coins" data/coins
 
       # 6. Which structures each neighbourhood has and which are missing (for the spark trains): about 2,300 property reads.
       - name: Structures
