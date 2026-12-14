@@ -8,8 +8,32 @@
 <style>
 .row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
 .row .who{min-width:0;flex:1 1 14rem}
-.row .t{font-weight:600;overflow-wrap:anywhere}
-.row .s{font-size:.8125rem;color:var(--muted)}
+.row .t{font-weight:700;font-size:1.25rem;overflow-wrap:anywhere}
+.row .s{font-size:.875rem;color:var(--muted)}
+/* The number to reserve: solid for a full five or more, hollow and dashed with "only" for fewer (shape and word, not just colour). */
+.big{flex:0 0 auto;width:4.75rem;min-height:4.75rem;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
+   background:var(--accent);color:var(--accent-ink);border:3px solid var(--accent)}
+.big b{font-size:2.75rem;font-variant-numeric:tabular-nums}
+.big small{font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.big.few{background:transparent;color:var(--text);border:3px dashed var(--warn)}
+.big.none{background:var(--surface-2);color:var(--muted);border-color:var(--border)}
+.nums{display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:2px;color:var(--muted);font-size:.8125rem;align-items:baseline}
+.nums b{font-size:1.5rem;color:var(--text);font-variant-numeric:tabular-nums;margin-right:4px}
+.row .btn.primary{font-size:1.0625rem;padding:10px 14px}
+.progress{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin:0 0 12px}
+.progress .head{display:flex;gap:4px 14px;flex-wrap:wrap;align-items:baseline}
+.progress .pct{font-size:3rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.progress .of{font-size:1.125rem}
+.track{display:flex;height:2rem;border-radius:999px;overflow:hidden;background:var(--surface-2);border:1px solid var(--border);margin:12px 0}
+.track i{display:block;height:100%}
+.got{background:var(--accent)}
+.res{background:repeating-linear-gradient(135deg,var(--warn) 0 6px,transparent 6px 11px)}
+.keys{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:.875rem;color:var(--muted)}
+.keys span{display:inline-flex;gap:8px;align-items:center}
+.keys b{font-size:1.75rem;color:var(--text);font-variant-numeric:tabular-nums}
+.keys em{width:1rem;height:1rem;border-radius:4px;border:1px solid var(--muted);display:inline-block}
+.kpi .v{font-size:2.25rem}
+.tablewrap td.num{font-size:1.125rem;font-weight:700}
 .row.off{opacity:.65}
 .cut{border-top:2px dashed var(--muted);padding-top:6px;margin-top:6px;font-size:.8125rem;color:var(--muted)}
 .tools-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -19,6 +43,7 @@ input[type=search]{border:1px solid var(--border);border-radius:8px;padding:6px 
 <body>
 <div class="wrap">
   <header id="site-header"></header>
+  <section class="progress" id="progress"></section>
   <div class="kpis" id="kpis"></div>
   <div class="tools-bar">
     <button type="button" class="btn" id="reload" data-i="reload"></button>
@@ -49,6 +74,7 @@ Site.register({
     expired:'⚠ listing date {date} has passed', pricey:'⚠ costs more than the others: {price} UPX', marked:'marked by you, not in the showroom yet',
     release:'⚠ release their {n} reserved in the showroom',
     queueEmpty:'Nobody left to reserve for right now.', search:'Find a player', colPlayer:'Player', colProps:'Properties', colOwns:'Has', colPlaced:'Placed', colResv:'Reserved', colMiss:'Missing',
+    only:'only', toRes:'reserve', isRes:'reserved', nProps:'properties', nOwns:'have', nResv:'reserved', nMiss:'missing', progOf:'{a} of {b} properties have their coin', barLabel:'{a} delivered, {r} reserved, {m} still to reserve',
     done:'✓ complete', skipEmpty:'Nobody is marked as not buying.',
     mineNote:'Spare coins: {n}. Each link opens one of your properties with a spare coin ready to place. After placing, tap ↻.',
     mineDone:'Every one of your {n} properties in Nomentano has a coin.', place:'Open and place', has:'✓ has a coin', hasNot:'○ no coin yet', noSpare:'no spare coin',
@@ -69,6 +95,7 @@ Site.register({
     expired:'⚠ la fecha del listado ({date}) ya pasó', pricey:'⚠ cuesta más que las demás: {price} UPX', marked:'marcado por ti, aún no está en el showroom',
     release:'⚠ libera sus {n} reservadas en el showroom',
     queueEmpty:'Por ahora no queda nadie a quien reservar.', search:'Buscar jugador', colPlayer:'Jugador', colProps:'Propiedades', colOwns:'Tiene', colPlaced:'Puestas', colResv:'Reservadas', colMiss:'Faltan',
+    only:'solo', toRes:'reservar', isRes:'reservadas', nProps:'propiedades', nOwns:'tiene', nResv:'reservadas', nMiss:'faltan', progOf:'{a} de {b} propiedades ya tienen su moneda', barLabel:'{a} entregadas, {r} reservadas, {m} por reservar',
     done:'✓ completo', skipEmpty:'Nadie está marcado como que no compra.',
     mineNote:'Monedas de sobra: {n}. Cada enlace abre una propiedad tuya con una moneda lista para poner. Después toca ↻.',
     mineDone:'Tus {n} propiedades en Nomentano ya tienen moneda.', place:'Abrir y poner', has:'✓ tiene moneda', hasNot:'○ sin moneda', noSpare:'sin moneda de sobra',
@@ -131,14 +158,19 @@ function mine(){
 }
 
 function facts(p){
-  if(!p.props) return t('noProps');
-  return [p.props === 1 ? t('prop1') : t('props', {n:p.props}), t('owns', {n:p.owns}), p.resv ? t('resv', {n:p.resv}) : null, t('miss', {n:p.need})].filter(Boolean).join(' · ');
+  if(!p.props) return `<div class="nums">${esc(t('noProps'))}</div>`;
+  const n = (v, key) => `<span><b>${v}</b>${esc(t(key))}</span>`;
+  return `<div class="nums">${n(p.props, 'nProps')}${n(p.owns, 'nOwns')}${p.resv ? n(p.resv, 'nResv') : ''}${n(p.need, 'nMiss')}</div>`;
+}
+// The big square at the start of a row.
+function big(n, label, few){
+  return `<div class="big${n ? (few ? ' few' : '') : ' none'}"><small>${esc(few && n ? t('only') : label)}</small><b>${n}</b>${few && n ? `<small>${esc(label)}</small>` : ''}</div>`;
 }
 const btn = (act, u, label, cls = '') => `<button type="button" class="btn small ${cls}" data-act="${act}" data-u="${esc(u)}">${esc(label)}</button>`;
-const row = (p, sub, acts, off) => `<div class="row${off ? ' off' : ''}"><div class="who"><div class="t">${esc(p.u)}</div><div class="s">${sub}</div></div><div class="acts">${acts}</div></div>`;
+const row = (p, sub, acts, off, num = '') => `<div class="row${off ? ' off' : ''}">${num}<div class="who"><div class="t">${esc(p.u)}</div>${sub}</div><div class="acts">${acts}</div></div>`;
 
 function waitingLine(p){
-  const bits = [facts(p)];
+  const bits = [];
   if(p.r){
     const days = Math.max(0, Math.floor((Date.now() - new Date(p.r.since + 'Z')) / 864e5));
     bits.push(days ? t('since', {n:days}) : t('today'));
@@ -148,7 +180,7 @@ function waitingLine(p){
     const over = p.owns + p.resv - p.props;
     if(over > 0) bits.push(t('over', {n:Math.min(over, p.resv)}));
   } else bits.push(t('marked'));
-  return bits.map(esc).join(' · ');
+  return facts(p) + `<div class="s">${bits.map(esc).join(' · ')}</div>`;
 }
 
 function queueView(list){
@@ -164,14 +196,14 @@ function queueView(list){
   q.forEach((p, i) => {
     if(p.turn !== turn){ turn = p.turn; html += `<div class="group-h"><h3>${esc(t('turnH', {n:turn + 1}))}</h3></div>`; }
     if(LIVE && i === fit) html += `<div class="cut">${esc(t('cut', {n:fit}))}</div>`;
-    html += row(p, esc(facts(p)) + (p.pri ? ` · <span class="badge">★ ${esc(t('first'))}</span>` : ''),
-      btn('reserve', p.u, t('reserve', {n:p.next}), 'primary') + btn('copy', p.u, t('copy')) + btn('skip', p.u, t('skip')));
+    html += row(p, facts(p) + (p.pri ? `<span class="badge">★ ${esc(t('first'))}</span>` : ''),
+      btn('reserve', p.u, t('reserve', {n:p.next}), 'primary') + btn('copy', p.u, t('copy')) + btn('skip', p.u, t('skip')), false, big(p.next, t('toRes'), p.next < ROUND));
   });
   html += '</div>';
   const w = list.filter(p => !p.skip && p.pending);
   if(w.length){
     html += `<div class="group-h"><h3>${esc(t('waitingH'))} (${w.length})</h3></div><div class="list">` +
-      w.map(p => row(p, waitingLine(p), (p.turn === 0 && p.next && !marks[p.u] ? btn('reserve', p.u, t('reserve', {n:p.next})) : '') + btn('refresh', p.u, t('refresh')) + (p.r ? '' : btn('unmark', p.u, t('undo'))) + btn('skip', p.u, t('skip')), true)).join('') + '</div>';
+      w.map(p => row(p, waitingLine(p), (p.turn === 0 && p.next && !marks[p.u] ? btn('reserve', p.u, t('reserve', {n:p.next})) : '') + btn('refresh', p.u, t('refresh')) + (p.r ? '' : btn('unmark', p.u, t('undo'))) + btn('skip', p.u, t('skip')), false, big(p.resv || Math.max(0, p.got - p.owns), t('isRes'), false))).join('') + '</div>';
   }
   return html;
 }
@@ -188,7 +220,7 @@ function allView(list){
 
 function skipView(list){
   const s = list.filter(p => p.skip);
-  return (s.length ? '<div class="list">' + s.map(p => row(p, esc(facts(p)) + (p.resv ? ` · <span class="short">${esc(t('release', {n:p.resv}))}</span>` : ''), btn('unskip', p.u, t('back')))).join('') + '</div>'
+  return (s.length ? '<div class="list">' + s.map(p => row(p, facts(p) + (p.resv ? `<div class="short">${esc(t('release', {n:p.resv}))}</div>` : ''), btn('unskip', p.u, t('back')))).join('') + '</div>'
     : `<div class="empty">${esc(t('skipEmpty'))}</div>`) +
     `<div class="tools-bar" style="margin-top:14px"><button type="button" class="btn small" data-act="export">${esc(t('export'))}</button>
      <label class="btn small">${esc(t('import'))}<input type="file" id="imp" accept=".json" class="hidden"></label></div>`;
@@ -211,9 +243,17 @@ function render(){
   const list = players(), m = mine();
   const sum = f => list.reduce((a, p) => a + f(p), 0);
   const kpi = (v, l) => `<div class="kpi"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`;
-  $('#kpis').innerHTML = kpi(sum(p => Math.min(p.owns, p.props)), t('delivered')) + kpi(sum(p => p.resv), t('waitingK'))
-    + kpi(sum(p => p.skip ? 0 : p.need), t('missing')) + kpi(DATA.supply.issued, t('made', {max:DATA.supply.max}))
-    + kpi(LIVE ? SLOTS - LIVE.used : '—', t('slots'));
+  const total = sum(p => p.props), have = sum(p => Math.min(p.owns, p.props));
+  const held = sum(p => Math.max(0, Math.min(p.resv, p.props - p.owns))), left = sum(p => p.skip ? 0 : p.need);
+  const pct = total ? have * 100 / total : 0;
+  const width = v => v && total ? Math.max(1.5, v * 100 / total) : 0;
+  const num = v => Number(v).toLocaleString(Site.locale());
+  const key = (cls, v, k) => `<span><em class="${cls}"></em><b>${num(v)}</b>${esc(t(k))}</span>`;
+  $('#progress').innerHTML = `<div class="head"><span class="pct">${pct.toLocaleString(Site.locale(), {maximumFractionDigits:pct < 10 ? 1 : 0})}%</span>
+      <span class="of">${esc(t('progOf', {a:num(have), b:num(total)}))}</span></div>
+    <div class="track" role="img" aria-label="${esc(t('barLabel', {a:have, r:held, m:left}))}"><i class="got" style="width:${width(have)}%"></i><i class="res" style="width:${width(held)}%"></i></div>
+    <div class="keys">${key('got', have, 'delivered')}${key('res', sum(p => p.resv), 'waitingK')}${key('', left, 'missing')}</div>`;
+  $('#kpis').innerHTML = kpi(DATA.supply.issued, t('made', {max:DATA.supply.max})) + kpi(LIVE ? SLOTS - LIVE.used : '—', t('slots'));
   const tabs = [['queue', 'tabQueue', list.filter(p => !p.skip && !p.pending && p.need > 0).length], ['all', 'tabAll', list.length],
     ['skip', 'tabSkip', list.filter(p => p.skip).length], ['mine', 'tabMine', m.props.filter(x => !m.onProp.has(x[0])).length]];
   $('#tabs').innerHTML = tabs.map(([k, label, n]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${esc(t(label))}<span class="n">${n}</span></button>`).join('');
