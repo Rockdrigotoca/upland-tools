@@ -7,7 +7,7 @@ Site.register({
     m_loading:'Drawing Nomentano…', m_none:'The map data is not there yet.', m_count:'{n} of {total} lots have their coin', m_next:'{n} lots to go to {goal}', m_coins:'{n} coins',
     m_done:'Nomentano is complete!', m_now:'Now', m_preview:'Preview', m_previewNote:'Preview: this is how it will look at {p}. Not real yet.',
     m_finish:'🏁 Declare it complete', m_finishAsk:'Show Nomentano as complete from now on? You can undo it.', m_unfinish:'Undo “complete”', m_finished:'You declared it complete on {date}.',
-    m_save:'📷 Save as picture', m_reset:'Whole map', m_in:'Zoom in', m_out:'Zoom out', m_search:'Light up a player’s lots',
+    m_save:'📷 Save as picture', m_copy:'Copy link #{n}', m_copied:'✓ Copied #{n}, copy again', m_toggle:'Tap a colour to show or hide it', m_reset:'Whole map', m_in:'Zoom in', m_out:'Zoom out', m_search:'Light up a player’s lots',
     m_lHas:'has its coin', m_lMine:'yours', m_lWait:'coin on the way', m_lNo:'no coin yet', m_lSkip:'not buying',
     m_hint:'Drag to move, pinch or scroll to zoom, tap a lot to see whose it is.', m_missing:'{n} of their lots still without a coin', m_allSet:'all their lots have a coin', m_place:'Open and place',
     m_picTitle:'Nomentano Coins', m_picPreview:'PREVIEW'
@@ -16,7 +16,7 @@ Site.register({
     m_loading:'Dibujando Nomentano…', m_none:'Todavía no están los datos del mapa.', m_count:'{n} de {total} lotes ya tienen su moneda', m_next:'faltan {n} lotes para {goal}', m_coins:'{n} monedas',
     m_done:'¡Nomentano está completo!', m_now:'Ahora', m_preview:'Vista previa', m_previewNote:'Vista previa: así se verá al {p}. Todavía no es real.',
     m_finish:'🏁 Declararlo completo', m_finishAsk:'¿Mostrar Nomentano como completo desde ahora? Se puede deshacer.', m_unfinish:'Deshacer “completo”', m_finished:'Lo declaraste completo el {date}.',
-    m_save:'📷 Guardar como imagen', m_reset:'Todo el mapa', m_in:'Acercar', m_out:'Alejar', m_search:'Iluminar los lotes de un jugador',
+    m_save:'📷 Guardar como imagen', m_copy:'Copiar enlace #{n}', m_copied:'✓ Copiado #{n}, copiar otra vez', m_toggle:'Toca un color para mostrarlo u ocultarlo', m_reset:'Todo el mapa', m_in:'Acercar', m_out:'Alejar', m_search:'Iluminar los lotes de un jugador',
     m_lHas:'con su moneda', m_lMine:'tuyo', m_lWait:'moneda en camino', m_lNo:'sin moneda', m_lSkip:'no compra',
     m_hint:'Arrastra para mover, pellizca o gira la rueda para acercar, toca un lote para ver de quién es.', m_missing:'{n} de sus lotes siguen sin moneda', m_allSet:'todos sus lotes tienen moneda', m_place:'Abrir y poner',
     m_picTitle:'Monedas de Nomentano', m_picPreview:'VISTA PREVIA'
@@ -30,6 +30,7 @@ const C = {
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let MAP = null, LOTS = [], BOUNDS = null, HULL = [], STATE = null, finishedOnSite = null;
+const off = store.get('rut:coins:off', {});   // legend entries you have switched off
 let preview = 0, query = '', picked = null, view = null, el = null, cv = null, base = null, party = 0, timer = null;
 
 const local = () => store.get('rut:coins:finished', null);
@@ -109,7 +110,9 @@ function paint(g, w, h, v, s){
   }
   const q = query, found = l => q && STATE.info.get(l.id)?.u.includes(q);
   for(const l of LOTS){
-    const has = s.lit.has(l.id), mine = STATE.mine.has(l.id), waiting = !has && !preview && STATE.pending.has(l.id), skip = !has && !preview && STATE.skip.has(l.id);
+    const lit = s.lit.has(l.id), mine = !off.mine && STATE.mine.has(l.id), has = lit && (mine || !off.has);
+    const waiting = !lit && !off.wait && !preview && STATE.pending.has(l.id), skip = !lit && !off.skip && !preview && STATE.skip.has(l.id);
+    if(off.none && !lit && !waiting && !skip && !mine) continue;
     g.globalAlpha = q && !found(l) ? .3 : 1;
     path(g, l.pts);
     g.fillStyle = has ? (mine ? C.mine : C.gold) : skip ? C.skip : s.level >= 4 ? C.soft : C.lot;
@@ -133,8 +136,8 @@ function paint(g, w, h, v, s){
     }
   }
   for(const l of LOTS){
-    const has = s.lit.has(l.id);
-    if(STATE.mine.has(l.id)){ path(g, l.pts); g.strokeStyle = C.mineEdge; g.lineWidth = px(2.5); g.stroke(); }
+    const has = s.lit.has(l.id) && (!off.has || (!off.mine && STATE.mine.has(l.id)));
+    if(!off.mine && STATE.mine.has(l.id)){ path(g, l.pts); g.strokeStyle = C.mineEdge; g.lineWidth = px(2.5); g.stroke(); }
     if(found(l) || picked === l.id){ path(g, l.pts); g.strokeStyle = C.find; g.lineWidth = px(3.5); g.stroke(); }
     if(!has) continue;
     const r = Math.max(px(2.2), Math.min(l.r * .42, px(11)));
@@ -236,17 +239,17 @@ function chrome(){
   el.querySelector('#m-finish').textContent = t(local() ? 'm_unfinish' : 'm_finish');
   const info = picked && STATE.info.get(picked), box = el.querySelector('#m-info');
   if(!info){ box.innerHTML = `<span class="muted small">${esc(t('m_hint'))}</span>`; return; }
-  const mine = STATE.mine.has(picked), has = STATE.lit.has(picked), coin = STATE.spare[0];
+  const has = STATE.lit.has(picked), g = STATE.give.get(picked);
   const missing = [...STATE.info].filter(([id, i]) => i.u === info.u && !STATE.lit.has(id)).length;
   box.innerHTML = `<b>${esc(info.address)}</b> · ${esc(info.u)} · ${has ? '✓ ' + esc(t('m_lHas')) : '○ ' + esc(t('m_lNo'))}
     <div class="small muted">${esc(missing ? t('m_missing', {n:missing}) : t('m_allSet'))}</div>`
-    + (mine && !has && coin ? `<a class="btn small primary" target="_blank" rel="noopener" href="https://play.upland.me/property-development-v2/${esc(picked)}/outdoor-decor/${coin}">${esc(t('m_place'))}</a>` : '');
+    + (g && !has ? `<button type="button" class="btn small${g.copied ? '' : ' primary'}" data-act="link" data-u="${esc(picked)}">${esc(t(g.copied ? 'm_copied' : 'm_copy', {n:g.coin[1]}))}</button>` : '');
 }
 const update = () => { chrome(); redraw(); };
 
 function build(){
   el = document.createElement('section');
-  const legend = [['#ffd84d', 'm_lHas'], [C.mine, 'm_lMine', 'mine'], ['wait', 'm_lWait'], [C.lot, 'm_lNo'], ['skip', 'm_lSkip']];
+  const legend = [['#ffd84d', 'm_lHas', 'has'], [C.mine, 'm_lMine', 'mine'], ['wait', 'm_lWait', 'wait'], [C.lot, 'm_lNo', 'none'], ['skip', 'm_lSkip', 'skip']];
   el.innerHTML = `<div id="m-count" class="m-count"></div>
     <div class="tools-bar"><span class="seg">${[0, 1, 2, 3, 4].map(n => `<button type="button" data-pv="${n}">${n ? n * 25 + '%' : esc(t('m_now'))}</button>`).join('')}</span>
       <span class="small muted">${esc(t('m_preview'))}</span></div>
@@ -254,7 +257,7 @@ function build(){
       <button type="button" class="btn small" data-z="1.5" aria-label="${esc(t('m_in'))}">＋</button><button type="button" class="btn small" data-z="0.67" aria-label="${esc(t('m_out'))}">－</button>
       <button type="button" class="btn small" data-z="0">${esc(t('m_reset'))}</button></div>
     <canvas class="m-canvas" role="img" aria-label="Nomentano"></canvas>
-    <div class="keys" style="margin:8px 0">${legend.map(([c, k]) => `<span><em class="${c === 'wait' ? 'm-wait' : c === 'skip' ? 'm-skip' : ''}${k === 'm_lMine' ? ' m-mine' : ''}" style="${c.startsWith('#') ? 'background:' + c : ''}">${c === 'skip' ? '✕' : ''}</em>${esc(t(k))}</span>`).join('')}</div>
+    <div class="keys" style="margin:8px 0">${legend.map(([c, k, id]) => `<button type="button" data-k="${id}" aria-pressed="${!off[id]}" title="${esc(t('m_toggle'))}"><em class="${c === 'wait' ? 'm-wait' : c === 'skip' ? 'm-skip' : ''}${k === 'm_lMine' ? ' m-mine' : ''}" style="${c.startsWith('#') ? 'background:' + c : ''}">${c === 'skip' ? '✕' : ''}</em>${esc(t(k))}</button>`).join('')}</div>
     <div id="m-info" class="card" style="margin:0 0 10px"></div>
     <div class="tools-bar"><button type="button" class="btn primary" id="m-pic">${esc(t('m_save'))}</button><button type="button" class="btn" id="m-finish"></button></div>`;
   cv = el.querySelector('canvas');
@@ -263,6 +266,8 @@ function build(){
     const pv = e.target.closest('[data-pv]'), z = e.target.closest('[data-z]');
     if(pv){ preview = Number(pv.dataset.pv); party = preview === 4 ? performance.now() + 6000 : 0; update(); }
     if(z){ const f = Number(z.dataset.z); if(!f) view = null; else zoom(f, cv.width / 2, cv.height / 2); redraw(); }
+    const k = e.target.closest('[data-k]');
+    if(k){ off[k.dataset.k] = !off[k.dataset.k]; k.setAttribute('aria-pressed', !off[k.dataset.k]); store.set('rut:coins:off', off); redraw(); }
     if(e.target.closest('#m-finish')){
       if(local()) store.set('rut:coins:finished', null);
       else if(confirm(t('m_finishAsk'))){ store.set('rut:coins:finished', new Date().toISOString()); preview = 0; party = performance.now() + 6000; }

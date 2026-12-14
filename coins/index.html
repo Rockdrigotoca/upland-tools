@@ -43,6 +43,11 @@
 .keys em.m-skip{display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:.75rem;line-height:1}
 .keys em.m-mine{border:2px solid #fff;outline:1px solid var(--muted)}
 .row.off{opacity:.65}
+.row.grey{opacity:.45;filter:grayscale(1);background:var(--surface-2)}
+.placed{font-size:1rem;margin:0 0 10px}
+.placed b{font-size:1.75rem;font-variant-numeric:tabular-nums}
+.keys button{font:inherit;color:inherit;background:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.keys button[aria-pressed=false]{opacity:.45;text-decoration:line-through;border-style:dashed}
 .cut{border-top:2px dashed var(--muted);padding-top:6px;margin-top:6px;font-size:.8125rem;color:var(--muted)}
 .tools-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 input[type=number]{border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--surface);width:6.5rem;font-size:1.25rem;font-weight:700}
@@ -63,8 +68,8 @@ input[type=search]{border:1px solid var(--border);border-radius:8px;padding:6px 
   <footer id="site-footer"></footer>
 </div>
 <script src="../shared/site.js"></script>
-<script src="../shared/upland.js"></script>
-<script src="map.js"></script>
+<script src="../shared/upland.js?v=2"></script>
+<script src="map.js?v=2"></script>
 <script>
 "use strict";
 const {t, esc, store} = Site;
@@ -74,7 +79,7 @@ Site.register({
     reload:'↻ Check the showroom again', loading:'Reading the showroom…', checking:'Checking who bought…',
     liveOk:'Showroom read at {time}. Owners and coins as of {date}.', liveErr:'Could not read the showroom. Showing the saved data from {date}.',
     noData:'No saved data yet.',
-    delivered:'Delivered to players', waitingK:'Reserved, not bought', missing:'Still to reserve', made:'Coins made (cap {max})', slots:'Showroom slots free (of 100)',
+    delivered:'Delivered', waitingK:'Reserved, not bought', missing:'Still to reserve', made:'Coins made (cap {max})', slots:'Showroom slots free (of 100)',
     tabMap:'Map', tabQueue:'Next round', tabAll:'Everyone', tabSkip:'Not buying', tabMine:'My properties',
     queueNote:'Your first list goes first, then everyone A to Z. Once someone is served they move down to the next turn. Reservations in the showroom are picked up on their own.',
     turnH:'Turn {n}', first:'first list', cut:'The showroom is full after this line: {n} players fit now.',
@@ -85,9 +90,9 @@ Site.register({
     release:'⚠ release their {n} reserved in the showroom',
     queueEmpty:'Nobody left to reserve for right now.', search:'Find a player', colPlayer:'Player', colProps:'Properties', colOwns:'Has', colPlaced:'Placed', colResv:'Reserved', colMiss:'Missing',
     one:'Just 1', bought:'bought the first one', trying:'trying with 1: the rest once they buy', mintFrom:'Mints from', mintTo:'to', mineListed:'({n} in this range are listed in the showroom.)',
-    only:'only', toRes:'reserve', isRes:'reserved', nProps:'properties', nOwns:'have', nResv:'reserved', nMiss:'missing', progOf:'{a} of {b} properties have their coin', barLabel:'{a} delivered, {r} reserved, {m} still to reserve',
+    only:'only', toRes:'reserve', isRes:'reserved', nProps:'properties', nOwns:'have', nResv:'reserved', nMiss:'missing', progOf:'{a} of {b} coins delivered', placedLine:'of them are placed on a property (lit on the map)', copyLink:'Copy link #{n}', again:'✓ Copied #{n}, copy again', linkDone:'link copied, waiting to see it placed', copyBy:'Copy this link:', barLabel:'{a} delivered, {r} reserved, {m} still to reserve',
     done:'✓ complete', skipEmpty:'Nobody is marked as not buying.',
-    mineNote:'Coins free to place: {n}. Each link opens one of your properties with a spare coin ready to place. After placing, tap ↻.',
+    mineNote:'Coins free to place: {n}. Each link is one of your properties with a spare coin ready to place. Copy a link and paste it in your Upland tab.',
     mineDone:'Every one of your {n} properties in Nomentano has a coin.', place:'Open and place', has:'✓ has a coin', hasNot:'○ no coin yet', noSpare:'no spare coin',
     refreshMe:'↻ Check my coins', export:'Save a backup of my marks', import:'Load a backup', imported:'Backup loaded.', badFile:'That file is not a backup from this page.'
   },
@@ -96,7 +101,7 @@ Site.register({
     reload:'↻ Revisar el showroom otra vez', loading:'Leyendo el showroom…', checking:'Revisando quién compró…',
     liveOk:'Showroom leído a las {time}. Dueños y monedas al {date}.', liveErr:'No se pudo leer el showroom. Se muestran los datos guardados del {date}.',
     noData:'Todavía no hay datos guardados.',
-    delivered:'Entregadas a jugadores', waitingK:'Reservadas sin comprar', missing:'Faltan por reservar', made:'Monedas hechas (tope {max})', slots:'Lugares libres en el showroom (de 100)',
+    delivered:'Entregadas', waitingK:'Reservadas sin comprar', missing:'Faltan por reservar', made:'Monedas hechas (tope {max})', slots:'Lugares libres en el showroom (de 100)',
     tabMap:'Mapa', tabQueue:'Siguiente ronda', tabAll:'Todos', tabSkip:'No compran', tabMine:'Mis propiedades',
     queueNote:'Primero va tu lista inicial, luego todos de la A a la Z. Quien ya recibió pasa al siguiente turno. Las reservas del showroom se detectan solas.',
     turnH:'Turno {n}', first:'lista inicial', cut:'El showroom se llena después de esta línea: ahora caben {n} jugadores.',
@@ -107,9 +112,9 @@ Site.register({
     release:'⚠ libera sus {n} reservadas en el showroom',
     queueEmpty:'Por ahora no queda nadie a quien reservar.', search:'Buscar jugador', colPlayer:'Jugador', colProps:'Propiedades', colOwns:'Tiene', colPlaced:'Puestas', colResv:'Reservadas', colMiss:'Faltan',
     one:'Solo 1', bought:'compró la primera', trying:'probando con 1: el resto cuando compre', mintFrom:'Mints del', mintTo:'al', mineListed:'({n} de este rango están listadas en el showroom.)',
-    only:'solo', toRes:'reservar', isRes:'reservadas', nProps:'propiedades', nOwns:'tiene', nResv:'reservadas', nMiss:'faltan', progOf:'{a} de {b} propiedades ya tienen su moneda', barLabel:'{a} entregadas, {r} reservadas, {m} por reservar',
+    only:'solo', toRes:'reservar', isRes:'reservadas', nProps:'propiedades', nOwns:'tiene', nResv:'reservadas', nMiss:'faltan', progOf:'{a} de {b} monedas entregadas', placedLine:'de ellas ya están puestas en una propiedad (encendidas en el mapa)', copyLink:'Copiar enlace #{n}', again:'✓ Copiado #{n}, copiar otra vez', linkDone:'enlace copiado, falta verla puesta', copyBy:'Copia este enlace:', barLabel:'{a} entregadas, {r} reservadas, {m} por reservar',
     done:'✓ completo', skipEmpty:'Nadie está marcado como que no compra.',
-    mineNote:'Monedas libres para poner: {n}. Cada enlace abre una propiedad tuya con una moneda lista para poner. Después toca ↻.',
+    mineNote:'Monedas libres para poner: {n}. Cada enlace es una propiedad tuya con una moneda lista para poner. Copia un enlace y pégalo en tu pestaña de Upland.',
     mineDone:'Tus {n} propiedades en Nomentano ya tienen moneda.', place:'Abrir y poner', has:'✓ tiene moneda', hasNot:'○ sin moneda', noSpare:'sin moneda de sobra',
     refreshMe:'↻ Revisar mis monedas', export:'Guardar respaldo de mis marcas', import:'Cargar un respaldo', imported:'Respaldo cargado.', badFile:'Ese archivo no es un respaldo de esta página.'
   },
@@ -135,6 +140,8 @@ let skip = store.get('rut:coins:skip', {});     // {user: true}
 let marks = store.get('rut:coins:marks', {});   // {user: coins they will have once the reservation you made shows up}
 let fresh = store.get('rut:coins:fresh', {});   // {user: {at, coins}} re-read from the browser since the last data job
 let range = store.get('rut:coins:range', {});   // which of your mints may go on your properties
+let copied = store.get('rut:coins:copied', {});  // {your lot: coin whose link you copied}
+let ownRead = 0;
 let lastMark = null;
 const $ = s => document.querySelector(s);
 const status = (msg, err) => { const el = $('#status'); el.textContent = msg; el.classList.toggle('err', !!err); };
@@ -244,17 +251,29 @@ function skipView(list){
      <label class="btn small">${esc(t('import'))}<input type="file" id="imp" accept=".json" class="hidden"></label></div>`;
 }
 
+const placeLink = (lot, coin) => `https://play.upland.me/property-development-v2/${lot}/outdoor-decor/${coin}`;
+// Which spare coin goes with each of your empty lots. A copied link keeps its coin, so no coin is offered twice.
+function assign(m){
+  const open = m.props.filter(x => !m.onProp.has(x[0])), byId = new Map(m.spare.map(c => [c[0], c]));
+  const out = new Map(), taken = new Set();
+  for(const [id] of open){ const c = byId.get(copied[id]); if(c && !taken.has(c[0])){ out.set(id, {coin:c, copied:true}); taken.add(c[0]); } }
+  const rest = m.spare.filter(c => !taken.has(c[0])); let k = 0;
+  for(const [id] of open) if(!out.has(id) && rest[k]) out.set(id, {coin:rest[k++], copied:false});
+  return out;
+}
+
 function mineView(){
-  const m = mine(), left = m.props.filter(x => !m.onProp.has(x[0]));
-  let k = 0;
+  const m = mine(), left = m.props.filter(x => !m.onProp.has(x[0])), give = assign(m);
   return `<div class="tools-bar">${btn('refresh', ME, t('refreshMe'))}</div>
     <div class="tools-bar"><label>${esc(t('mintFrom'))} <input type="number" min="1" id="r-from" value="${range.from || ''}"></label>
       <label>${esc(t('mintTo'))} <input type="number" min="1" id="r-to" value="${range.to || ''}"></label></div>
-    <p class="note">${esc(left.length ? t('mineNote', {n:m.spare.length}) : t('mineDone', {n:m.props.length}))}${m.listed && left.length ? ' ' + esc(t('mineListed', {n:m.listed})) : ''}</p><div class="list">` +
+    <p class="note">${esc(left.length ? t('mineNote', {n:m.spare.length}) : t('mineDone', {n:m.props.length}))}${m.listed && left.length && (range.from || range.to) ? ' ' + esc(t('mineListed', {n:m.listed})) : ''}</p><div class="list">` +
     [...left, ...m.props.filter(x => m.onProp.has(x[0]))].map(([id, address]) => {
-      const has = m.onProp.has(id), coin = has ? null : m.spare[k++];
-      const act = has ? '' : coin ? `<a class="btn small primary" target="_blank" rel="noopener" href="https://play.upland.me/property-development-v2/${esc(id)}/outdoor-decor/${coin[0]}">${esc(t('place'))} #${coin[1]}</a>` : `<span class="small muted">${esc(t('noSpare'))}</span>`;
-      return `<div class="row${has ? ' off' : ''}"><div class="who"><div class="t">${esc(address)}</div><div class="s">${esc(t(has ? 'has' : 'hasNot'))}</div></div><div class="acts">${act}</div></div>`;
+      const has = m.onProp.has(id), g = give.get(id), done = g?.copied;
+      const act = has ? '' : !g ? `<span class="small muted">${esc(t('noSpare'))}</span>`
+        : done ? btn('link', id, t('again', {n:g.coin[1]})) + btn('uncopy', id, t('undo'))
+        : btn('link', id, t('copyLink', {n:g.coin[1]}), 'primary');
+      return `<div class="row${has || done ? ' off grey' : ''}"><div class="who"><div class="t">${esc(address)}</div><div class="s">${esc(t(has ? 'has' : done ? 'linkDone' : 'hasNot'))}</div></div><div class="acts">${act}</div></div>`;
     }).join('') + '</div>';
 }
 
@@ -273,7 +292,7 @@ function mapState(list){
     if(p.skip) lots.forEach(id => skipped.add(id));
     else lots.slice(0, coming).forEach(id => pending.add(id));
   }
-  return {info, lit, pending, skip:skipped, mine:new Set((DATA.players[ME]?.props || []).map(x => x[0])), spare:mine().spare.map(c => c[0])};
+  return {info, lit, pending, skip:skipped, mine:new Set((DATA.players[ME]?.props || []).map(x => x[0])), give:assign(mine())};
 }
 
 function render(){
@@ -281,7 +300,9 @@ function render(){
   const list = players(), m = mine();
   const sum = f => list.reduce((a, p) => a + f(p), 0);
   const kpi = (v, l) => `<div class="kpi"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`;
-  const total = sum(p => p.props), have = sum(p => Math.min(p.owns, p.props));
+  // Delivered: there is a coin for that property. Placed: it sits on the lot, which is what the map lights.
+  const state = mapState(list), placed = state.lit.size, own = m.onProp.size;
+  const total = sum(p => p.props) + m.props.length, have = sum(p => Math.min(p.owns, p.props)) + own;
   const held = sum(p => Math.max(0, Math.min(p.resv, p.props - p.owns))), left = sum(p => p.skip ? 0 : p.need);
   const pct = total ? have * 100 / total : 0;
   const width = v => v && total ? Math.max(1.5, v * 100 / total) : 0;
@@ -290,12 +311,13 @@ function render(){
   $('#progress').innerHTML = `<div class="head"><span class="pct">${pct.toLocaleString(Site.locale(), {maximumFractionDigits:pct < 10 ? 1 : 0})}%</span>
       <span class="of">${esc(t('progOf', {a:num(have), b:num(total)}))}</span></div>
     <div class="track" role="img" aria-label="${esc(t('barLabel', {a:have, r:held, m:left}))}"><i class="got" style="width:${width(have)}%"></i><i class="res" style="width:${width(held)}%"></i></div>
+    <div class="placed"><b>${num(placed)}</b> ${esc(t('placedLine'))}</div>
     <div class="keys">${key('got', have, 'delivered')}${key('res', sum(p => p.resv), 'waitingK')}${key('', left, 'missing')}</div>`;
   $('#kpis').innerHTML = kpi(DATA.supply.issued, t('made', {max:DATA.supply.max})) + kpi(LIVE ? SLOTS - LIVE.used : '—', t('slots'));
   const tabs = [['map', 'tabMap', ''], ['queue', 'tabQueue', list.filter(p => !p.skip && !p.pending && p.need > 0).length], ['all', 'tabAll', list.length],
     ['skip', 'tabSkip', list.filter(p => p.skip).length], ['mine', 'tabMine', m.props.filter(x => !m.onProp.has(x[0])).length]];
   $('#tabs').innerHTML = tabs.map(([k, label, n]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${esc(t(label))}<span class="n">${n}</span></button>`).join('');
-  if(tab === 'map'){ CoinMap.show($('#view'), mapState(list)); return; }
+  if(tab === 'map'){ CoinMap.show($('#view'), state); return; }
   $('#view').innerHTML = tab === 'queue' ? queueView(list) : tab === 'all' ? allView(list) : tab === 'skip' ? skipView(list) : mineView();
 }
 
@@ -304,6 +326,7 @@ async function readCoins(u){
   const coins = decor.filter(x => x.metadata?.displayName === DATA.coin)
     .map(x => [x.dgoodId, x.serialNumber, x.metadata.property ? String(x.metadata.property.id) : null, x.activeNftLock?.reason === 'nft_shop'])
     .sort((a, b) => a[1] - b[1]);
+  if(u === ME) ownRead = Date.now();
   fresh[u] = {at:new Date().toISOString(), coins};
   store.set('rut:coins:fresh', fresh);
 }
@@ -350,6 +373,13 @@ document.addEventListener('click', async e => {
   const {act, u} = b.dataset;
   if(act === 'reserve'){ const p = players().find(x => x.u === u); marks[u] = p.got + p.next; lastMark = u; }
   if(act === 'one'){ const p = players().find(x => x.u === u); marks[u] = p.got + 1; lastMark = u; }
+  if(act === 'link'){
+    const g = assign(mine()).get(u); if(!g) return;
+    const url = placeLink(u, g.coin[0]);
+    try{ await navigator.clipboard.writeText(url); }catch{ prompt(t('copyBy'), url); }
+    copied[u] = g.coin[0]; store.set('rut:coins:copied', copied);
+  }
+  if(act === 'uncopy'){ delete copied[u]; store.set('rut:coins:copied', copied); }
   if(act === 'unmark'){ delete marks[u]; lastMark = null; }
   if(act === 'skip') skip[u] = true;
   if(act === 'unskip') delete skip[u];
@@ -379,6 +409,11 @@ document.addEventListener('change', async e => {
   }catch{ status(t('badFile'), true); }
 });
 
+// Coming back from Upland: see whether the coin you just placed is there.
+document.addEventListener('visibilitychange', async () => {
+  if(document.hidden || !DATA || Date.now() - ownRead < 20000) return;
+  try{ await readCoins(ME); render(); }catch{}
+});
 Site.mount({onChange: render});
 (async () => {
   try{ DATA = await Upland.getJSON('../data/coins/nomentano.json', {cache:'no-cache'}); }
