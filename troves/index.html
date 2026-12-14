@@ -798,7 +798,7 @@ function viewGoals(){
       </div>`;
     }).join('') : `<div class="card muted">${esc(t('glNone'))}</div>`);
   }
-  return `<h2 style="margin:12px 0 4px">${esc(t('glH', {city:cityName()}))}</h2><p class="small muted">${esc(t('glN'))}</p>${cards}`;
+  return `<h2 style="margin:12px 0 4px">${esc(t('glH', {city:cityName()}))}</h2><p class="small muted">${esc(t('glN'))}</p>${cards}${extrasCards()}`;
 }
 document.addEventListener('change', e => {
   if(e.target.id === 'goaltarget'){ FOCUS[SRC] = e.target.value; store.set(FOCUS_KEY, FOCUS); draw(); }
@@ -2055,5 +2055,6 @@ async function boot(){
 }
 boot();
 </script>
+<script src="extras.js"></script>
 </body>
 </html>

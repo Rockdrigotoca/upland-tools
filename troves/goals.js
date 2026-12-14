@@ -296,7 +296,7 @@ function goals(ctx, file, k = 4, saved = null, cost = () => 1) {
 }
 
 function materialise(st) { const m = new Map(st.base); for (const [k, v] of st.d) m.set(k, v); return m; }
-function craftRoute(ctx, file, ready, stock = stockOf(file), {own = null, maxStops = 40} = {}) {
+function craftRoute(ctx, file, ready, stock = stockOf(file), {own = null, maxStops = 40, revisit = false} = {}) {
   const city = ctx.city; if (!city || !ready.crafts.length) return {stops: [], fee: 0, unsolved: []};
   const kindIdx = new Map(city.kinds.map((k, i) => [k, i]));
   const todo = ready.crafts.map(([item, v, forT], idx) => ({idx, item, v, forT, kinds: new Set(v.at.map(k => kindIdx.get(k)).filter(i => i != null))}));
@@ -344,7 +344,7 @@ function craftRoute(ctx, file, ready, stock = stockOf(file), {own = null, maxSto
       const score = done.length / (20 + feeOf(p) + pen);
       if (!best || score > best.score) best = {score, p, done, a2, roundOf};
     }
-    if (!best) break;
+    if (!best) { if (revisit && used.size) { used.clear(); continue; } break; }   // revisit: go back to a property (the only one of its kind) once what it needed has been made elsewhere
     used.add(best.p[0]);
     for (const [x, v] of best.a2) av.set(x, v);
     best.done.forEach(c => { c.done = true; });
@@ -376,7 +376,70 @@ function craftRoute(ctx, file, ready, stock = stockOf(file), {own = null, maxSto
 }
 
 
+// ---- extras (the page only): seasonal amounts you want to hold, and troves not banked yet that you tick ----
+// Each copy is planned on the stock the copies before it leave. What can be made today goes first and gets a craft route;
+// what cannot is added up as the hunt list.
+function extrasContext(craft, city, recipes, places){
+  const ctx = makeCtx(craft, city);
+  for(const [name, kinds] of Object.entries(places)){
+    const ings = recipes.filter(r => r[0] === name).map(r => r[1]); if(!ings.length) continue;
+    const at = (kinds || []).filter(k => ctx.kinds.has(k));
+    ctx.vers.set(name, ings.map(ing => ({ing, at:at.length ? at : ['?']})));   // '?' = no known place here: planned, never routed
+  }
+  return ctx;
+}
+// one more copy of `name` on this stock (the copies already held do not count)
+function oneCopy(ctx, name, stock, cost, weigh){
+  const s = new Map(stock); s.set(name, 0);
+  const r = weigh ? lean(ctx, name, s, cost) : planOne(ctx, name, s);
+  const after = weigh ? new Map(r.after) : materialise(r.stock);
+  after.set(name, stock.get(name) || 0);
+  return {miss:r.miss, missing:r.missing, crafts:r.crafts, after};
+}
+function addMiss(into, miss){ for(const [x, n] of miss) into.set(x, (into.get(x) || 0) + n); }
+const huntList = (ctx, miss) => [...miss].map(([x, n]) => [x, n, ctx.rates && ctx.rates.get(x) > 0 ? 0 : 1, n * sendsFor(ctx.rates, x)]).sort((a, b) => b[3] - a[3] || b[1] - a[1]).map(h => h.slice(0, 3));
+const craftList = crafts => { const n = new Map(); for(const [x] of crafts) n.set(x, (n.get(x) || 0) + 1); return [...n]; };
+
+// req: {places:{seasonal name: [structure kinds]}, targets:{seasonal name: how many you want to hold}, picks:[trove names]}
+function extras(items, recipes, craft, city, route, own, req){
+  const ctx = useRoute(extrasContext(craft, city, recipes, req.places), route), cost = x => sendsFor(ctx.rates, x);
+  const stock = new Map(items.map(i => [i[0], i[2]])), file = {items:Object.fromEntries(items.map(i => [i[0], [i[2], i[3], (i[4] || []).length || 1]]))};
+  const routeFor = (crafts, names) => crafts.length ? craftRoute(ctx, file, {chosen:names, crafts}, stock, {own:own && new Set(own), maxStops:60, revisit:true}) : null;
+
+  // seasonal: first what can be made today, the item with the tightest ingredients first, then what is still to hunt
+  const wants = Object.entries(req.targets).filter(([n]) => ctx.vers.has(n)).map(([name, target]) => ({name, target, held:stock.get(name) || 0, short:Math.max(0, target - (stock.get(name) || 0)), now:0}));
+  // share what is scarce: each turn goes to the item that is furthest from its amount, one copy at a time, until none can be made
+  let cur = stock; const nowCrafts = [], stuck = new Set();
+  for(;;){
+    const w = wants.filter(w => w.now < w.short && !stuck.has(w.name)).sort((a, b) => (b.short - b.now) / b.short - (a.short - a.now) / a.short || b.short - a.short)[0];
+    if(!w) break;
+    const r = oneCopy(ctx, w.name, cur, cost);
+    if(r.missing){ stuck.add(w.name); continue; }
+    cur = r.after; w.now++; nowCrafts.push(...r.crafts.map(([i, v]) => [i, v, w.name]));
+  }
+  const left = [];   // what is left of the ingredients after crafting today
+  for(const [x, v] of stock){ const a = cur.get(x) || 0; if(a < v && !req.targets[x]) left.push([x, v, a]); }
+  const rest = new Map(), restCrafts = [];
+  for(const w of wants) for(let i = w.now; i < w.short; i++){ const r = oneCopy(ctx, w.name, cur, cost, i === w.now); cur = r.after; addMiss(rest, r.miss); restCrafts.push(...r.crafts); }
+  const season = {wants, left, hunt:huntList(ctx, rest), later:craftList(restCrafts), route:routeFor(nowCrafts, wants.map(w => w.name))};
+
+  // troves not banked yet (never found, or found and never banked), with a known recipe
+  const names = [...ctx.vers.keys()].filter(n => !ctx.noSite.has(n) && !(n in req.places) && ctx.vers.get(n).some(v => v.at.length))
+    .filter(n => { const it = file.items[n]; return !it || it[1] === 0; });
+  const list = names.map(name => { const r = oneCopy(ctx, name, stock, cost); return {name, missing:r.missing}; }).sort((a, b) => a.missing - b.missing || a.name.localeCompare(b.name));
+  let s = stock; const ready = [], waiting = [], crafts = [];
+  for(const name of (req.picks || []).filter(n => names.includes(n))){
+    const r = oneCopy(ctx, name, s, cost, true);
+    if(r.missing){ waiting.push(name); continue; }
+    s = r.after; ready.push(name); crafts.push(...r.crafts.map(([i, v]) => [i, v, name]));
+  }
+  const miss = new Map();
+  for(const name of waiting){ const r = oneCopy(ctx, name, s, cost, true); s = r.after; addMiss(miss, r.miss); }
+  return {season, troves:{list, ready, waiting, hunt:huntList(ctx, miss), route:routeFor(crafts, ready)}};
+}
+
 self.TroveGoals = {
+  extras,
   // items: [[name, category, quantity, banked level, banking levels]] (the page's inventory; every row is a trove that was found).
   // own: ids of the player's properties (free stops); saved: the memory returned by the last call for this player and city;
   // target: the trove they are after, counted first against all their stock. A goal that is ready also gets its craft route.

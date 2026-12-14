@@ -1,0 +1,8 @@
+{
+  "note": "Where each seasonal item is crafted (structure kinds as in data/helper/craft/<city>.json), and the amount Rockdrigo wants to hold. Add a line each new season; the page also lets you pick the place itself.",
+  "items": {
+    "Elf Hat": {"kinds": ["haunted ghost tour house"], "rock": 35},
+    "Santa Hat": {"kinds": ["mainstreet modular apartments uppie outfitters edition"], "rock": 26},
+    "Gingerbread Uppie": {"kinds": ["bakery"], "rock": 20}
+  }
+}
