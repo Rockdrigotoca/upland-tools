@@ -34,6 +34,14 @@
 .keys em{width:1rem;height:1rem;border-radius:4px;border:1px solid var(--muted);display:inline-block}
 .kpi .v{font-size:2.25rem}
 .tablewrap td.num{font-size:1.125rem;font-weight:700}
+.m-canvas{display:block;width:100%;height:min(75vh,40rem);border-radius:14px;touch-action:none;cursor:grab;background:#0b1020}
+.m-count{margin-bottom:10px}
+.m-next{font-size:1.5rem;font-weight:800}
+.m-done{font-size:2rem;font-weight:800}
+.m-warn{font-weight:700;border:2px dashed var(--warn);border-radius:10px;padding:6px 10px;margin-top:6px;display:inline-block}
+.keys em.m-wait{background:repeating-linear-gradient(135deg,#c9a24a 0 3px,#222a42 3px 6px)}
+.keys em.m-skip{display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:.75rem;line-height:1}
+.keys em.m-mine{border:2px solid #fff;outline:1px solid var(--muted)}
 .row.off{opacity:.65}
 .cut{border-top:2px dashed var(--muted);padding-top:6px;margin-top:6px;font-size:.8125rem;color:var(--muted)}
 .tools-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -55,6 +63,7 @@ input[type=search]{border:1px solid var(--border);border-radius:8px;padding:6px 
 </div>
 <script src="../shared/site.js"></script>
 <script src="../shared/upland.js"></script>
+<script src="map.js"></script>
 <script>
 "use strict";
 const {t, esc, store} = Site;
@@ -65,7 +74,7 @@ Site.register({
     liveOk:'Showroom read at {time}. Owners and coins as of {date}.', liveErr:'Could not read the showroom. Showing the saved data from {date}.',
     noData:'No saved data yet.',
     delivered:'Delivered to players', waitingK:'Reserved, not bought', missing:'Still to reserve', made:'Coins made (cap {max})', slots:'Showroom slots free (of 100)',
-    tabQueue:'Next round', tabAll:'Everyone', tabSkip:'Not buying', tabMine:'My properties',
+    tabMap:'Map', tabQueue:'Next round', tabAll:'Everyone', tabSkip:'Not buying', tabMine:'My properties',
     queueNote:'Your first list goes first, then everyone A to Z. Once someone is served they move down to the next turn. Reservations in the showroom are picked up on their own.',
     turnH:'Turn {n}', first:'first list', cut:'The showroom is full after this line: {n} players fit now.',
     props:'{n} properties', prop1:'1 property', owns:'has {n}', resv:'{n} reserved', miss:'{n} missing', noProps:'no property found in Nomentano',
@@ -86,7 +95,7 @@ Site.register({
     liveOk:'Showroom leído a las {time}. Dueños y monedas al {date}.', liveErr:'No se pudo leer el showroom. Se muestran los datos guardados del {date}.',
     noData:'Todavía no hay datos guardados.',
     delivered:'Entregadas a jugadores', waitingK:'Reservadas sin comprar', missing:'Faltan por reservar', made:'Monedas hechas (tope {max})', slots:'Lugares libres en el showroom (de 100)',
-    tabQueue:'Siguiente ronda', tabAll:'Todos', tabSkip:'No compran', tabMine:'Mis propiedades',
+    tabMap:'Mapa', tabQueue:'Siguiente ronda', tabAll:'Todos', tabSkip:'No compran', tabMine:'Mis propiedades',
     queueNote:'Primero va tu lista inicial, luego todos de la A a la Z. Quien ya recibió pasa al siguiente turno. Las reservas del showroom se detectan solas.',
     turnH:'Turno {n}', first:'lista inicial', cut:'El showroom se llena después de esta línea: ahora caben {n} jugadores.',
     props:'{n} propiedades', prop1:'1 propiedad', owns:'tiene {n}', resv:'{n} reservadas', miss:'faltan {n}', noProps:'sin propiedades en Nomentano',
@@ -238,6 +247,24 @@ function mineView(){
     }).join('') + '</div>';
 }
 
+// What the map needs to know about every lot.
+function mapState(list){
+  const info = new Map();
+  for(const [u, p] of Object.entries(DATA.players)) for(const [id, address] of p.props) info.set(id, {u, address});
+  // Lit: a coin sits on it and is not for sale.
+  const lit = new Set();
+  for(const u of Object.keys(DATA.players)) for(const c of coinsOf(u)) if(!c[3] && info.has(c[2])) lit.add(c[2]);
+  const pending = new Set(), skipped = new Set();
+  for(const p of list){
+    const lots = (DATA.players[p.u]?.props || []).map(x => x[0]).filter(id => !lit.has(id));
+    // As many striped lots as coins on the way (which lot each will go on is up to the owner).
+    const coming = p.resv + coinsOf(p.u).filter(c => !c[3] && !info.has(c[2])).length;
+    if(p.skip) lots.forEach(id => skipped.add(id));
+    else lots.slice(0, coming).forEach(id => pending.add(id));
+  }
+  return {info, lit, pending, skip:skipped, mine:new Set((DATA.players[ME]?.props || []).map(x => x[0])), spare:mine().spare.map(c => c[0])};
+}
+
 function render(){
   if(!DATA) return;
   const list = players(), m = mine();
@@ -254,9 +281,10 @@ function render(){
     <div class="track" role="img" aria-label="${esc(t('barLabel', {a:have, r:held, m:left}))}"><i class="got" style="width:${width(have)}%"></i><i class="res" style="width:${width(held)}%"></i></div>
     <div class="keys">${key('got', have, 'delivered')}${key('res', sum(p => p.resv), 'waitingK')}${key('', left, 'missing')}</div>`;
   $('#kpis').innerHTML = kpi(DATA.supply.issued, t('made', {max:DATA.supply.max})) + kpi(LIVE ? SLOTS - LIVE.used : '—', t('slots'));
-  const tabs = [['queue', 'tabQueue', list.filter(p => !p.skip && !p.pending && p.need > 0).length], ['all', 'tabAll', list.length],
+  const tabs = [['map', 'tabMap', ''], ['queue', 'tabQueue', list.filter(p => !p.skip && !p.pending && p.need > 0).length], ['all', 'tabAll', list.length],
     ['skip', 'tabSkip', list.filter(p => p.skip).length], ['mine', 'tabMine', m.props.filter(x => !m.onProp.has(x[0])).length]];
   $('#tabs').innerHTML = tabs.map(([k, label, n]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${esc(t(label))}<span class="n">${n}</span></button>`).join('');
+  if(tab === 'map'){ CoinMap.show($('#view'), mapState(list)); return; }
   $('#view').innerHTML = tab === 'queue' ? queueView(list) : tab === 'all' ? allView(list) : tab === 'skip' ? skipView(list) : mineView();
 }
 

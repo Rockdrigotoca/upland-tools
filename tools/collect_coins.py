@@ -4,7 +4,7 @@
 1. Reads the owner of every Nomentano property (data/structures/hoods.json).
 2. Reads each owner's outdoor decor and keeps only the coins.
 3. Reads the showroom that sells them, to see who has a reservation waiting.
-4. Writes data/coins/nomentano.json.
+4. Writes data/coins/nomentano.json, and data/coins/map.json with every lot's outline and buildings for the page's map.
 
 All public data, about 1,900 requests. Anything that can't be read keeps its value from the last run.
 """
@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from collect_map import key, note_footprints, outline              # noqa: E402
 from collect_prices import DATA, HEADERS, iso, load, log, save   # noqa: E402
 from collect_structures import Pacer                             # noqa: E402
 
@@ -27,6 +28,7 @@ API = 'https://api.prod.upland.me'
 COIN = 'Rome Nomentano Coin'
 SHOP = 8299          # Rockdrigo's outdoor decor showroom in Nomentano
 OUT = os.path.join(DATA, 'coins', 'nomentano.json')
+MAP = os.path.join(DATA, 'coins', 'map.json')
 
 
 def fetch(path, pacer, body=None, attempts=5):
@@ -86,6 +88,32 @@ def build(props, coins, listings, supply, old):
             'properties': len(props), 'players': players, 'reserved': reserved}
 
 
+def map_row(record):
+    """[property id, outline, [[lat, lng, turn, scale, structure key, 1 if built], ...]]"""
+    buildings = [[round(b.get('lat') or 0, 7), round(b.get('lng') or 0, 7), round((b.get('rotate') or [0, 0, 0])[1], 4), b.get('scale') or 1,
+                  key(b['buildingName']), 1 if b.get('constructionStatus') == 'completed' else 0]
+                 for b in record.get('buildings') or [] if b.get('buildingName')]
+    return [str(record['prop_id']), outline(record), buildings]
+
+
+def save_map(records, ids):
+    """records: {id: Upland record or None}. A lot that could not be read keeps its old outline."""
+    old = load(MAP, {})
+    before = {r[0]: r for r in old.get('rows', [])}
+    prints = load(os.path.join(DATA, 'structures', 'footprints.json'), {}).get('structures', {})
+    rows = []
+    for pid in ids:
+        r = records.get(pid)
+        if r:
+            note_footprints(r, prints)
+            rows.append(map_row(r))
+        elif pid in before:
+            rows.append(before[pid])
+    used = {b[4] for r in rows for b in r[2]}
+    os.makedirs(os.path.dirname(MAP), exist_ok=True)
+    save(MAP, {'footprints': {k: prints[k]['poly'] for k in sorted(used) if k in prints}, 'rows': rows})
+
+
 def iso_now():
     from datetime import datetime, timezone
     return iso(datetime.now(timezone.utc)) + 'Z'
@@ -102,14 +130,17 @@ def main():
     old_owner = {pid: [u, a] for u, p in old.get('players', {}).items() for pid, a in p['props']}
     ids = load(os.path.join(DATA, 'structures', 'hoods.json'), {})['hoods']['nomentano']['ids']
 
+    records = {}
+
     def read_property(pid):
-        r = fetch(f'/api/properties/{pid}', pacer)
+        r = records[pid] = fetch(f'/api/properties/{pid}', pacer)
         return [r.get('owner_username'), r.get('full_address')] if r else old_owner.get(pid, [None, None])
 
     with cf.ThreadPoolExecutor(args.workers) as ex:
         props = dict(zip(ids, ex.map(read_property, ids)))
     owners = sorted({o for o, _ in props.values() if o})
     log(f'{len(props)} properties, {len(owners)} owners')
+    save_map(records, ids)
     if len(owners) < 50:
         raise SystemExit('Too few owners read; keeping the old file')
 
