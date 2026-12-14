@@ -28,6 +28,7 @@ HEADERS = {'User-Agent': 'upland-tools-collector/1.0 (+https://github.com/Rockdr
            'Accept': 'application/json'}
 HISTORY_FLOOR = datetime(2025, 4, 28, tzinfo=timezone.utc)   # oldest data the chain server keeps
 SHOP_TYPES = {'ORNAMENT_SHOP', 'VARIETY_SHOP'}
+PAGE = 100    # the most listings Upland returns in one request
 PAUSE = 0.2   # seconds between calls to Upland, to stay gentle
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -213,6 +214,19 @@ class Designs:
 
 # ---------- shops and listings ----------
 
+def shop_items(sid):
+    """Every listing of a shop. Upland gives 30 unless asked for more, and at most 100 at a time, so read in pages."""
+    items, seen, offset = [], set(), 0
+    while True:
+        page = upland(f'/metaventures/secondary-shop/{sid}/items', json.dumps({'limit': PAGE, 'offset': offset}).encode())
+        items += [x for x in page if x.get('dGoodId') not in seen]
+        new = {x.get('dGoodId') for x in page} - seen
+        seen |= new
+        if len(page) < PAGE or not new:
+            return items
+        offset += PAGE
+
+
 def snapshot_listings(shops):
     pins = upland('/business/pins')
     targets = [p['options'] for p in pins
@@ -222,7 +236,7 @@ def snapshot_listings(shops):
     for i, o in enumerate(targets):
         sid = int(o['shopId'])
         try:
-            items = upland(f'/metaventures/secondary-shop/{sid}/items', b'{}')
+            items = shop_items(sid)
         except Exception as e:
             log(f'  shop {sid}: {e}')
             continue
