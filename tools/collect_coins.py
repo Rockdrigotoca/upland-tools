@@ -157,7 +157,7 @@ def main():
         if i % 50 == 0:
             log(f'  decor {i} of {len(owners)}')
 
-    listings = fetch(f'/metaventures/secondary-shop/{SHOP}/items', pacer, body=b'{}')
+    listings = fetch(f'/metaventures/secondary-shop/{SHOP}/items', pacer, body=b'{"limit": 100}')   # without a limit Upland returns only 30
     out = build(props, coins, listings or [], supply, old)
     if listings is None:
         out['reserved'] = old.get('reserved', {})

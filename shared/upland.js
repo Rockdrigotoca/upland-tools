@@ -29,7 +29,7 @@
     collections: () => getJSON(`${API}/api/collections`),
     propertyCollections: id => getJSON(`${API}/api/properties/match/${id}`),
     shop: id => getJSON(`${API}/metaventures/secondary-shop/${id}`),
-    shopItems: id => getJSON(`${API}/metaventures/secondary-shop/${id}/items`, {method:'POST', headers:{Accept:'application/json','Content-Type':'application/json'}, body:'{}'}),
+    shopItems: (id, limit) => getJSON(`${API}/metaventures/secondary-shop/${id}/items`, {method:'POST', headers:{Accept:'application/json','Content-Type':'application/json'}, body:JSON.stringify(limit ? {limit} : {})}),
     image: path => path ? IMG + encodeURI(path) : ''
   };
 })();

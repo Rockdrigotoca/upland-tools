@@ -45,6 +45,7 @@
 .row.off{opacity:.65}
 .cut{border-top:2px dashed var(--muted);padding-top:6px;margin-top:6px;font-size:.8125rem;color:var(--muted)}
 .tools-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=number]{border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--surface);width:6.5rem;font-size:1.25rem;font-weight:700}
 input[type=search]{border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--surface);max-width:100%}
 </style>
 </head>
@@ -83,9 +84,10 @@ Site.register({
     expired:'⚠ listing date {date} has passed', pricey:'⚠ costs more than the others: {price} UPX', marked:'marked by you, not in the showroom yet',
     release:'⚠ release their {n} reserved in the showroom',
     queueEmpty:'Nobody left to reserve for right now.', search:'Find a player', colPlayer:'Player', colProps:'Properties', colOwns:'Has', colPlaced:'Placed', colResv:'Reserved', colMiss:'Missing',
+    one:'Just 1', bought:'bought the first one', trying:'trying with 1: the rest once they buy', mintFrom:'Mints from', mintTo:'to', mineListed:'({n} in this range are listed in the showroom.)',
     only:'only', toRes:'reserve', isRes:'reserved', nProps:'properties', nOwns:'have', nResv:'reserved', nMiss:'missing', progOf:'{a} of {b} properties have their coin', barLabel:'{a} delivered, {r} reserved, {m} still to reserve',
     done:'✓ complete', skipEmpty:'Nobody is marked as not buying.',
-    mineNote:'Spare coins: {n}. Each link opens one of your properties with a spare coin ready to place. After placing, tap ↻.',
+    mineNote:'Coins free to place: {n}. Each link opens one of your properties with a spare coin ready to place. After placing, tap ↻.',
     mineDone:'Every one of your {n} properties in Nomentano has a coin.', place:'Open and place', has:'✓ has a coin', hasNot:'○ no coin yet', noSpare:'no spare coin',
     refreshMe:'↻ Check my coins', export:'Save a backup of my marks', import:'Load a backup', imported:'Backup loaded.', badFile:'That file is not a backup from this page.'
   },
@@ -104,9 +106,10 @@ Site.register({
     expired:'⚠ la fecha del listado ({date}) ya pasó', pricey:'⚠ cuesta más que las demás: {price} UPX', marked:'marcado por ti, aún no está en el showroom',
     release:'⚠ libera sus {n} reservadas en el showroom',
     queueEmpty:'Por ahora no queda nadie a quien reservar.', search:'Buscar jugador', colPlayer:'Jugador', colProps:'Propiedades', colOwns:'Tiene', colPlaced:'Puestas', colResv:'Reservadas', colMiss:'Faltan',
+    one:'Solo 1', bought:'compró la primera', trying:'probando con 1: el resto cuando compre', mintFrom:'Mints del', mintTo:'al', mineListed:'({n} de este rango están listadas en el showroom.)',
     only:'solo', toRes:'reservar', isRes:'reservadas', nProps:'propiedades', nOwns:'tiene', nResv:'reservadas', nMiss:'faltan', progOf:'{a} de {b} propiedades ya tienen su moneda', barLabel:'{a} entregadas, {r} reservadas, {m} por reservar',
     done:'✓ completo', skipEmpty:'Nadie está marcado como que no compra.',
-    mineNote:'Monedas de sobra: {n}. Cada enlace abre una propiedad tuya con una moneda lista para poner. Después toca ↻.',
+    mineNote:'Monedas libres para poner: {n}. Cada enlace abre una propiedad tuya con una moneda lista para poner. Después toca ↻.',
     mineDone:'Tus {n} propiedades en Nomentano ya tienen moneda.', place:'Abrir y poner', has:'✓ tiene moneda', hasNot:'○ sin moneda', noSpare:'sin moneda de sobra',
     refreshMe:'↻ Revisar mis monedas', export:'Guardar respaldo de mis marcas', import:'Cargar un respaldo', imported:'Respaldo cargado.', badFile:'Ese archivo no es un respaldo de esta página.'
   },
@@ -131,6 +134,7 @@ let DATA = null, LIVE = null, tab = 'queue', query = '';
 let skip = store.get('rut:coins:skip', {});     // {user: true}
 let marks = store.get('rut:coins:marks', {});   // {user: coins they will have once the reservation you made shows up}
 let fresh = store.get('rut:coins:fresh', {});   // {user: {at, coins}} re-read from the browser since the last data job
+let range = store.get('rut:coins:range', {});   // which of your mints may go on your properties
 let lastMark = null;
 const $ = s => document.querySelector(s);
 const status = (msg, err) => { const el = $('#status'); el.textContent = msg; el.classList.toggle('err', !!err); };
@@ -149,7 +153,8 @@ function players(){
     const need = Math.max(0, props - got);
     const turn = Math.floor((got + 1) / ROUND);    // 4, 5 or 6 coins count as one turn served
     const pri = turn === 0 ? PRI[u] : null;
-    const next = !need ? 0 : Math.min(need, pri ? Math.max(1, pri.n - got) : ROUND);
+    // In the first turn, whoever already has one (a try) gets the rest of the round.
+    const next = !need ? 0 : Math.min(need, turn === 0 ? Math.max(1, (pri ? pri.n : ROUND) - got) : ROUND);
     const pending = resv > 0 || (marks[u] || 0) > owns + resv;
     const placed = new Set(coins.filter(c => c[2] && p.props.some(x => x[0] === c[2])).map(c => c[2])).size;
     return {u, props, owns, resv, got, need, turn, pri, next, pending, placed, r, skip:!!skip[u]};
@@ -161,9 +166,12 @@ function mine(){
   const ids = new Set(p.props.map(x => x[0]));
   const onProp = new Set(coins.filter(c => !c[3] && ids.has(c[2])).map(c => c[2]));
   // Spare: not for sale, and either not on a map or one of the pile parked at the showroom (one stays there if it is yours).
+  const inRange = c => (!range.from || c[1] >= range.from) && (!range.to || c[1] <= range.to);
   const parked = coins.filter(c => !c[3] && c[2] === SHOP_PROPERTY);
-  const spare = [...coins.filter(c => !c[3] && !c[2]), ...parked.slice(ids.has(SHOP_PROPERTY) ? 1 : 0)];
-  return {props:p.props, onProp, spare};
+  // If the showroom lot is yours, one coin stays on it: preferably one outside your range.
+  const stays = ids.has(SHOP_PROPERTY) ? (parked.find(c => !inRange(c)) || parked[0]) : null;
+  const spare = [...coins.filter(c => !c[3] && !c[2]), ...parked.filter(c => c !== stays)].filter(inRange).sort((a, b) => a[1] - b[1]);
+  return {props:p.props, onProp, spare, listed:coins.filter(c => c[3] && inRange(c)).length};
 }
 
 function facts(p){
@@ -189,6 +197,7 @@ function waitingLine(p){
     const over = p.owns + p.resv - p.props;
     if(over > 0) bits.push(t('over', {n:Math.min(over, p.resv)}));
   } else bits.push(t('marked'));
+  if(p.got === 1 && !p.owns && p.props > 1) bits.push(t('trying'));
   return facts(p) + `<div class="s">${bits.map(esc).join(' · ')}</div>`;
 }
 
@@ -205,14 +214,14 @@ function queueView(list){
   q.forEach((p, i) => {
     if(p.turn !== turn){ turn = p.turn; html += `<div class="group-h"><h3>${esc(t('turnH', {n:turn + 1}))}</h3></div>`; }
     if(LIVE && i === fit) html += `<div class="cut">${esc(t('cut', {n:fit}))}</div>`;
-    html += row(p, facts(p) + (p.pri ? `<span class="badge">★ ${esc(t('first'))}</span>` : ''),
-      btn('reserve', p.u, t('reserve', {n:p.next}), 'primary') + btn('copy', p.u, t('copy')) + btn('skip', p.u, t('skip')), false, big(p.next, t('toRes'), p.next < ROUND));
+    html += row(p, facts(p) + (p.pri ? `<span class="badge">★ ${esc(t('first'))}</span>` : '') + (p.turn === 0 && p.owns === 1 ? ` <span class="badge">✓ ${esc(t('bought'))}</span>` : ''),
+      btn('reserve', p.u, t('reserve', {n:p.next}), 'primary') + (p.got === 0 && p.next > 1 ? btn('one', p.u, t('one')) : '') + btn('copy', p.u, t('copy')) + btn('skip', p.u, t('skip')), false, big(p.next, t('toRes'), p.next < ROUND));
   });
   html += '</div>';
   const w = list.filter(p => !p.skip && p.pending);
   if(w.length){
     html += `<div class="group-h"><h3>${esc(t('waitingH'))} (${w.length})</h3></div><div class="list">` +
-      w.map(p => row(p, waitingLine(p), (p.turn === 0 && p.next && !marks[p.u] ? btn('reserve', p.u, t('reserve', {n:p.next})) : '') + btn('refresh', p.u, t('refresh')) + (p.r ? '' : btn('unmark', p.u, t('undo'))) + btn('skip', p.u, t('skip')), false, big(p.resv || Math.max(0, p.got - p.owns), t('isRes'), false))).join('') + '</div>';
+      w.map(p => row(p, waitingLine(p), (p.turn === 0 && p.got > 1 && p.next && !marks[p.u] ? btn('reserve', p.u, t('reserve', {n:p.next})) : '') + btn('refresh', p.u, t('refresh')) + (p.r ? '' : btn('unmark', p.u, t('undo'))) + btn('skip', p.u, t('skip')), false, big(p.resv || Math.max(0, p.got - p.owns), t('isRes'), false))).join('') + '</div>';
   }
   return html;
 }
@@ -239,10 +248,12 @@ function mineView(){
   const m = mine(), left = m.props.filter(x => !m.onProp.has(x[0]));
   let k = 0;
   return `<div class="tools-bar">${btn('refresh', ME, t('refreshMe'))}</div>
-    <p class="note">${esc(left.length ? t('mineNote', {n:m.spare.length}) : t('mineDone', {n:m.props.length}))}</p><div class="list">` +
+    <div class="tools-bar"><label>${esc(t('mintFrom'))} <input type="number" min="1" id="r-from" value="${range.from || ''}"></label>
+      <label>${esc(t('mintTo'))} <input type="number" min="1" id="r-to" value="${range.to || ''}"></label></div>
+    <p class="note">${esc(left.length ? t('mineNote', {n:m.spare.length}) : t('mineDone', {n:m.props.length}))}${m.listed && left.length ? ' ' + esc(t('mineListed', {n:m.listed})) : ''}</p><div class="list">` +
     [...left, ...m.props.filter(x => m.onProp.has(x[0]))].map(([id, address]) => {
       const has = m.onProp.has(id), coin = has ? null : m.spare[k++];
-      const act = has ? '' : coin ? `<a class="btn small primary" target="_blank" rel="noopener" href="https://play.upland.me/property-development-v2/${esc(id)}/outdoor-decor/${coin[0]}">${esc(t('place'))}</a>` : `<span class="small muted">${esc(t('noSpare'))}</span>`;
+      const act = has ? '' : coin ? `<a class="btn small primary" target="_blank" rel="noopener" href="https://play.upland.me/property-development-v2/${esc(id)}/outdoor-decor/${coin[0]}">${esc(t('place'))} #${coin[1]}</a>` : `<span class="small muted">${esc(t('noSpare'))}</span>`;
       return `<div class="row${has ? ' off' : ''}"><div class="who"><div class="t">${esc(address)}</div><div class="s">${esc(t(has ? 'has' : 'hasNot'))}</div></div><div class="acts">${act}</div></div>`;
     }).join('') + '</div>';
 }
@@ -298,7 +309,7 @@ async function readCoins(u){
 }
 
 async function readShop(){
-  const items = await Upland.shopItems(DATA.shop);
+  const items = await Upland.shopItems(DATA.shop, SLOTS);   // without a limit Upland returns only 30
   const res = {};
   for(const i of items){
     const u = i.reservation?.username;
@@ -321,7 +332,8 @@ async function load(){
   // Anyone with fewer reservations than before has probably bought (or been released): read their coins again.
   const changed = [...new Set([...Object.keys(before), ...Object.keys(marks)])]
     .filter(u => (before[u]?.n || 0) > (LIVE.reserved[u]?.n || 0) || (marks[u] && !LIVE.reserved[u]));
-  if(changed.length){ status(t('checking')); await Upland.pool(changed.slice(0, 20), 3, readCoins); }
+  status(t('checking'));
+  await Upland.pool([ME, ...changed.slice(0, 20)], 3, readCoins);
   // A mark of yours is finished once the showroom (or what they own) has caught up with it.
   for(const u of Object.keys(marks)) if(coinsOf(u).length + (LIVE.reserved[u]?.n || 0) >= marks[u]) delete marks[u];
   store.set('rut:coins:marks', marks);
@@ -337,6 +349,7 @@ document.addEventListener('click', async e => {
   if(!b) return;
   const {act, u} = b.dataset;
   if(act === 'reserve'){ const p = players().find(x => x.u === u); marks[u] = p.got + p.next; lastMark = u; }
+  if(act === 'one'){ const p = players().find(x => x.u === u); marks[u] = p.got + 1; lastMark = u; }
   if(act === 'unmark'){ delete marks[u]; lastMark = null; }
   if(act === 'skip') skip[u] = true;
   if(act === 'unskip') delete skip[u];
@@ -352,6 +365,10 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('input', e => { if(e.target.id === 'q'){ query = e.target.value.trim().toLowerCase(); $('#rows').innerHTML = allRows(players()); } });
 document.addEventListener('change', async e => {
+  if(e.target.id === 'r-from' || e.target.id === 'r-to'){
+    range = {from:Number($('#r-from').value) || null, to:Number($('#r-to').value) || null};
+    store.set('rut:coins:range', range); render(); return;
+  }
   if(e.target.id !== 'imp' || !e.target.files[0]) return;
   try{
     const d = JSON.parse(await e.target.files[0].text());
