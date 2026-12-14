@@ -161,6 +161,33 @@ function stamp(g, x, y, r){   // the big 100 % coin
   g.restore();
 }
 
+// The legend on the saved picture, in the empty corner under the title: only what the picture actually shows.
+function pictureLegend(g, s, x, y){
+  const has = id => !preview && [...STATE[id]].some(l => !s.lit.has(l));
+  const rows = [
+    !off.has && ['has', 'm_lHas'],
+    !off.mine && ['mine', 'm_lMine'],
+    !off.wait && has('pending') && ['wait', 'm_lWait'],
+    !off.none && s.lit.size < s.total && ['none', 'm_lNo'],
+    !off.skip && has('skip') && ['skip', 'm_lSkip']
+  ].filter(Boolean);
+  const size = 52;
+  g.textBaseline = 'middle'; g.font = '600 40px system-ui,sans-serif';
+  rows.forEach(([kind, label], i) => {
+    const top = y + i * 78;
+    g.beginPath(); g.rect(x, top, size, size);
+    g.fillStyle = kind === 'has' ? C.gold : kind === 'mine' ? C.mine : kind === 'skip' ? C.skip : kind === 'none' && s.level >= 4 ? C.soft : C.lot;
+    g.fill();
+    if(kind === 'wait'){ g.fillStyle = stripes(g, C.wait); g.fill(); }
+    g.lineWidth = kind === 'mine' ? 5 : 2; g.strokeStyle = kind === 'mine' ? C.mineEdge : kind === 'has' ? C.goldEdge : '#76809c'; g.stroke();
+    const cx = x + size / 2, cy = top + size / 2;
+    if(kind === 'has'){ g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.lineWidth = 5; g.strokeStyle = C.coin; g.stroke(); }
+    if(kind === 'skip'){ g.beginPath(); g.moveTo(cx - 13, cy - 13); g.lineTo(cx + 13, cy + 13); g.moveTo(cx + 13, cy - 13); g.lineTo(cx - 13, cy + 13); g.lineWidth = 5; g.strokeStyle = C.cross; g.stroke(); }
+    g.fillStyle = '#e8ecf8'; g.fillText(t(label), x + size + 24, cy + 2);
+  });
+  g.textBaseline = 'alphabetic';
+}
+
 // ---- on screen
 function fit(w, h, pad){
   const [x0, y0, x1, y1] = BOUNDS, k = Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
@@ -331,6 +358,7 @@ function save(){
   g.fillText(s.level >= 4 ? t('m_done') : `${pct} · ${t('m_count', {n:num(s.count), total:num(s.total)})}`, 60, 195);
   g.fillStyle = '#aab3d0'; g.font = '400 34px system-ui,sans-serif'; g.fillText(new Date().toLocaleDateString(Site.locale(), {dateStyle:'long'}), 60, 245);
   if(s.level >= 4) stamp(g, W - 190, 160, 130);
+  pictureLegend(g, s, 60, 320);
   out.toBlob(blob => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `nomentano-coins-${preview ? 'preview-' + preview * 25 : new Date().toISOString().slice(0, 10)}.png`; a.click();
