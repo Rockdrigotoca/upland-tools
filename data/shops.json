@@ -477,5 +477,6 @@
 "8325":{"n":"QAPMs Ornament Warehouse","t":"ORNAMENT_SHOP","o":"qapm","oa":"j1nh3xwlzqmz","p":77339964523694,"a":"8751 WHITE OAK AVE","c":"Los Angeles"},
 "8376":{"n":"Reboot Ornaments Istanbul","t":"ORNAMENT_SHOP","o":"reb8t","oa":"o5knl2flwbsf","p":81553549509248,"a":"BALIKLI KAZLICESME YOLU SOKAK 8A","c":"Istanbul"},
 "4100":{"n":"Laban's Structures 2","t":"ORNAMENT_SHOP","o":"laban","oa":"vdxgqnvuvppp","p":74714968761519,"a":"8654 CHEF MENTEUR HWY","c":"New Orleans"},
-"4079":{"n":"FASTTRACK STRUCTURE ORNAMENTS","t":"ORNAMENT_SHOP","o":"jahreshaud","oa":"n2jtptejwyfv","p":80300086764583,"a":"11611 E 75TH ST","c":"Kansas City"}
+"4079":{"n":"FASTTRACK STRUCTURE ORNAMENTS","t":"ORNAMENT_SHOP","o":"jahreshaud","oa":"n2jtptejwyfv","p":80300086764583,"a":"11611 E 75TH ST","c":"Kansas City"},
+"8062":{"n":"DUTRA ORNAMENTS CHICAGO","t":"ORNAMENT_SHOP","o":"dutra26","oa":"oz2bjcpwvhlu","p":82123183024089,"a":"1715 N KINGSBURY ST","c":"Chicago"}
 }
