@@ -1,4 +1,4 @@
-{"at":"2026-12-17T09:48:42Z","fields":["shop","nft","key","mint","total","cur","seller","sellerAcct"],"rows":[
+{"at":"2026-12-17T19:44:36Z","fields":["shop","nft","key","mint","total","cur","seller","sellerAcct"],"rows":[
 {"shop":5071,"nft":6222622,"key":"$SPARKLET Warz 2 | Cyborgs Apartment Building | Apartment Building","mint":138,"total":30.45,"cur":"USD","seller":"funkymunky","sellerAcct":"exd2m3t54jar"},
 {"shop":5071,"nft":6217124,"key":"$SPARKLET Warz 2 | Cyborgs Apartment Building | Apartment Building","mint":75,"total":30.45,"cur":"USD","seller":"funkymunky","sellerAcct":"exd2m3t54jar"},
 {"shop":1396,"nft":6217966,"key":"$SPARKLET Warz 2 | Cyborgs Apartment Building | Apartment Building","mint":85,"total":34.65,"cur":"USD","seller":"smich","sellerAcct":"ca2wbxkh41au"},
@@ -6287,7 +6287,6 @@
 {"shop":5546,"nft":9993291,"key":"Bavarian Wonderland Micro Chapel | Micro House","mint":28,"total":1.05,"cur":"USD","seller":"scientist","sellerAcct":"odr1hedarhpi"},
 {"shop":5546,"nft":9994957,"key":"Bavarian Wonderland Micro Chapel | Micro House","mint":31,"total":1.05,"cur":"USD","seller":"scientist","sellerAcct":"odr1hedarhpi"},
 {"shop":5688,"nft":10002240,"key":"Bavarian Wonderland Micro Chapel | Micro House","mint":67,"total":1.05,"cur":"USD","seller":"scientist","sellerAcct":"odr1hedarhpi"},
-{"shop":5688,"nft":10054733,"key":"Bavarian Wonderland Micro Chapel | Micro House","mint":135,"total":1.05,"cur":"UPX","seller":"scientist","sellerAcct":"odr1hedarhpi"},
 {"shop":5076,"nft":10002314,"key":"Bavarian Wonderland Micro Chapel | Micro House","mint":69,"total":1.05,"cur":"USD","seller":"scientist","sellerAcct":"odr1hedarhpi"},
 {"shop":5076,"nft":9992853,"key":"Bavarian Wonderland Micro Chapel | Micro House","mint":26,"total":1.05,"cur":"USD","seller":"scientist","sellerAcct":"odr1hedarhpi"},
 {"shop":5076,"nft":10006818,"key":"Bavarian Wonderland Micro Chapel | Micro House","mint":101,"total":1.05,"cur":"USD","seller":"scientist","sellerAcct":"odr1hedarhpi"},
@@ -16560,7 +16559,6 @@
 {"shop":4688,"nft":7141086,"key":"RobotCity Short Circuit blue | Town House","mint":278,"total":7087.5,"cur":"UPX","seller":"obiwanpr","sellerAcct":"hy5fbneedy4i"},
 {"shop":5938,"nft":6409201,"key":"RobotCity Short Circuit blue | Town House","mint":128,"total":7087.5,"cur":"UPX","seller":"obiwanpr","sellerAcct":"hy5fbneedy4i"},
 {"shop":5938,"nft":6409716,"key":"RobotCity Short Circuit blue | Town House","mint":129,"total":7087.5,"cur":"UPX","seller":"obiwanpr","sellerAcct":"hy5fbneedy4i"},
-{"shop":5938,"nft":6459714,"key":"RobotCity Short Circuit blue | Town House","mint":178,"total":7087.5,"cur":"UPX","seller":"obiwanpr","sellerAcct":"hy5fbneedy4i"},
 {"shop":5938,"nft":6460960,"key":"RobotCity Short Circuit blue | Town House","mint":180,"total":7087.5,"cur":"UPX","seller":"obiwanpr","sellerAcct":"hy5fbneedy4i"},
 {"shop":5938,"nft":6460373,"key":"RobotCity Short Circuit blue | Town House","mint":179,"total":7087.5,"cur":"UPX","seller":"obiwanpr","sellerAcct":"hy5fbneedy4i"},
 {"shop":5941,"nft":6181500,"key":"RobotCity Short Circuit blue | Town House","mint":42,"total":7087.5,"cur":"UPX","seller":"obiwanpr","sellerAcct":"hy5fbneedy4i"},
