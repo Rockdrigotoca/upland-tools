@@ -20,6 +20,8 @@ HATS = {
     'Santa Hat': {'ing': [['Wool', 5], ['Cotton Boll', 2], ['Sewing Kit', 1]], 'at': ['Mainstreet Modular Apartments: Uppie Outfitters Edition'], 'keys': ['mainstreet modular apartments uppie outfitters edition']},
     'Gingerbread Uppie': {'ing': [['Flour', 3], ['Ginger', 2], ['Honey', 3], ['Sugar Cane', 1]], 'at': ['Bakery'], 'keys': ['bakery']},
 }
+# Ordinary troves that players ask /seasonal for too (not part of the event): both recipes are kept, and the card shows them as "or".
+PLAIN = ['Snow Globe', 'Quilt']
 MIN_FINDS = 50
 
 
@@ -61,6 +63,13 @@ def main():
     for hat in HATS.values():
         for g, _ in hat['ing']:
             describe(g, 1)
+    for name in PLAIN:
+        vs = [v for v in craft[name]]
+        HATS[name] = {'ing': vs[0]['ing'], 'at': [title(k) for k in vs[0]['at']], 'keys': vs[0]['at'], 'plain': True,
+                      'versions': [{'ing': v['ing'], 'at': [title(k) for k in v['at']], 'keys': v['at']} for v in vs]}
+        for v in vs:
+            for g, _ in v['ing']:
+                describe(g, 1)
     bal = json.load(open(os.path.join(ROOT, 'data', 'troves', 'rockdrigo', 'latest.json')))
     levels = {i[0]: i[4] for i in bal['items'] if i[0] in HATS}
     out = {'format': 'upland-seasonal-v1', 'event': 'The Great Wonderland Trove Hunt', 'ends': '2027-01-15', 'hats': HATS, 'items': items,
