@@ -1,4 +1,4 @@
-{"at":"2026-12-21T22:37:54Z","fields":["shop","nft","key","mint","total","cur","seller","sellerAcct"],"rows":[
+{"at":"2026-12-22T10:11:58Z","fields":["shop","nft","key","mint","total","cur","seller","sellerAcct"],"rows":[
 {"shop":5071,"nft":6222622,"key":"$SPARKLET Warz 2 | Cyborgs Apartment Building | Apartment Building","mint":138,"total":30.45,"cur":"USD","seller":"funkymunky","sellerAcct":"exd2m3t54jar"},
 {"shop":5071,"nft":6217124,"key":"$SPARKLET Warz 2 | Cyborgs Apartment Building | Apartment Building","mint":75,"total":30.45,"cur":"USD","seller":"funkymunky","sellerAcct":"exd2m3t54jar"},
 {"shop":1396,"nft":6217966,"key":"$SPARKLET Warz 2 | Cyborgs Apartment Building | Apartment Building","mint":85,"total":34.65,"cur":"USD","seller":"smich","sellerAcct":"ca2wbxkh41au"},
@@ -5221,6 +5221,10 @@
 {"shop":8288,"nft":10033395,"key":"American Micro Wonderland | Micro House","mint":163,"total":525,"cur":"UPX","seller":"steliomelo","sellerAcct":"nc21zum2msac"},
 {"shop":8288,"nft":10033697,"key":"American Micro Wonderland | Micro House","mint":164,"total":525,"cur":"UPX","seller":"steliomelo","sellerAcct":"nc21zum2msac"},
 {"shop":8288,"nft":10034919,"key":"American Micro Wonderland | Micro House","mint":166,"total":525,"cur":"UPX","seller":"steliomelo","sellerAcct":"nc21zum2msac"},
+{"shop":8334,"nft":10192154,"key":"American Micro Wonderland | Micro House","mint":244,"total":525,"cur":"UPX","seller":"steliomelo","sellerAcct":"nc21zum2msac"},
+{"shop":8334,"nft":10193888,"key":"American Micro Wonderland | Micro House","mint":245,"total":525,"cur":"UPX","seller":"steliomelo","sellerAcct":"nc21zum2msac"},
+{"shop":8334,"nft":10194872,"key":"American Micro Wonderland | Micro House","mint":247,"total":525,"cur":"UPX","seller":"steliomelo","sellerAcct":"nc21zum2msac"},
+{"shop":8334,"nft":10194384,"key":"American Micro Wonderland | Micro House","mint":246,"total":525,"cur":"UPX","seller":"steliomelo","sellerAcct":"nc21zum2msac"},
 {"shop":6934,"nft":6220214,"key":"American dream building | Apartment Building","mint":111,"total":1.05,"cur":"USD","seller":"edsonaguiar","sellerAcct":"xbtaetdnz14y"},
 {"shop":6934,"nft":6098018,"key":"American dream building | Apartment Building","mint":50,"total":1.05,"cur":"USD","seller":"edsonaguiar","sellerAcct":"xbtaetdnz14y"},
 {"shop":6934,"nft":6087846,"key":"American dream building | Apartment Building","mint":22,"total":1.05,"cur":"USD","seller":"edsonaguiar","sellerAcct":"xbtaetdnz14y"},
