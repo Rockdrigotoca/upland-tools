@@ -19,7 +19,7 @@ table{border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #303
 <h1>Sir Quailbert's Amusement Park</h1>
 <div>817 Quail Ln, Quailwood. A work in progress. North is about up (the map is turned 18° so the buildings sit square). 1 small square = 10 m.</div>
 <details open><summary>Park map</summary><div class="row"><div style="flex:1 1 560px;min-width:320px"><svg id="map" viewBox="-78 -124 160 222" role="img" aria-label="Park plan to scale"></svg><div id="tip">Point at anything to see its size and position.</div></div>
-<div style="flex:1 1 300px"><div id="stats"></div><p>Solid outline: structure from the park pack. Dashed: zone made from our own assets. Thick pale lines: paths, 5 m wide. Path tiles: the main route in 2.5 m squares (light and darker with a dot: plain and quail), other routes in 5 × 5 m tiles marked I frost, H haunted, P pirate, G golf. Lamps, benches and bins stand beside the tiles, 3 m from the path centre line. Round dots: vintage lamps, lettered by colour: P plain, B blue, G green, M burgundy, N brown. ★2 water tower.</p><label style="display:block;margin:6px 0"><input type="checkbox" id="tilebox" checked> Show the 5 × 5 m path tiles</label><div id="key"></div></div></div>
+<div style="flex:1 1 300px"><div id="stats"></div><p>Solid outline: structure from the park pack. Dashed: zone made from our own assets. Thick pale lines: paths, 5 m wide. Path tiles: the main route in 2.5 m squares (light and darker with a dot: plain and quail), other routes in 5 × 5 m tiles marked I frost, H haunted, P pirate, G golf. Lamps, benches and bins stand beside the tiles, 3 m from the path centre line. Round dots: vintage lamps, lettered by colour: P plain, B blue, G green, M burgundy, N brown.</p><label style="display:block;margin:6px 0"><input type="checkbox" id="tilebox" checked> Show the 5 × 5 m path tiles</label><div id="key"></div></div></div>
 
 </details>
 <details><summary>Where each thing goes</summary>
@@ -101,7 +101,6 @@ function draw(){
   else{el(g,'rect',{x:i.u-i.w/2,y:-i.v-i.h/2,width:i.w,height:i.h,rx:i.t==='zone'?2:0,fill:i.t==='ride'?'#34406b':i.t==='keep'?'#4a4c55':'#1d1f27','fill-opacity':.85,stroke:'#c9cbd6','stroke-width':.5,'stroke-dasharray':i.t==='zone'?'2 1.5':'none'});
    el(g,'text',{x:i.u,y:-i.v+2,'text-anchor':'middle','font-size':6,'font-weight':600},i.k)}
   tip(g,t)});
- [['★2','New York City water tower',48,30]].forEach(([c,n,u,v])=>{const g=el(map,'g',{});el(g,'circle',{cx:u,cy:-v,r:3,fill:'#22242c',stroke:'#e8e8ee','stroke-width':.6});el(g,'text',{x:u,y:-v+1,'text-anchor':'middle','font-size':3,'font-weight':600},c);tip(g,{n,w:3,h:3,u,v})});
  LAMPS.forEach(l=>{const g=el(map,'g',{});el(g,'circle',{cx:l.u,cy:-l.v,r:1.7,fill:l.t[2],stroke:'#fff','stroke-width':.3});el(g,'text',{x:l.u,y:-l.v+.75,'text-anchor':'middle','font-size':2.2,fill:'#fff'},l.t[5]);tip(g,{n:`Vintage lamp, ${l.t[1]}`,w:1,h:1,u:l.u,v:l.v})});
  allPieces().forEach(p=>el(map,'rect',{x:p.u-p.w/2,y:-p.v-p.h/2,width:p.w,height:p.h,fill:'#e8e8ee','fill-opacity':.45}));
  el(map,'text',{x:-20,y:-118,'font-size':5},'Truxtun Ave');el(map,'text',{x:52,y:96,'font-size':5},'Quailridge Rd →');el(map,'text',{x:-76,y:96,'font-size':5},'canal ←');
