@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sir Quailbert's Map Assets in review</title>
+<style>
+body{margin:0 auto;padding:16px;background:#1c1d22;color:#eceef4;font:15px/1.45 system-ui,sans-serif;max-width:900px}
+a{color:#9cc4ff}h1{margin:.4em 0 .2em}p{color:#a9abb6}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sum div{border:1px solid #3a3d47;border-radius:10px;padding:8px 14px}.sum b{display:block;font-size:22px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;width:100%}td,th{border-bottom:1px solid #30333d;padding:5px 8px;text-align:left;white-space:nowrap}
+.approved{color:#6fd38a}.rejected{color:#ff8b8b}.changes{color:#f0c35a}
+</style></head><body>
+<div><a href="./">← Sir Quailbert's Amusement Park</a></div>
+<h1>Map Assets in review</h1>
+<p>What has been sent to Upland and how long it has waited. Upland says 4 to 12 weeks, longer if edits are needed. Status is as of the last check.</p>
+<div class="sum" id="sum"></div>
+<div class="scroll"><table id="t"></table></div>
+<script>
+"use strict";
+const LABEL={review:'In review',changes:'Changes asked',approved:'Approved',rejected:'Not approved'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const day=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'America/Mexico_City'});
+fetch('../data/ugc/submissions.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(a=>{
+  const waited=x=>Math.max(0,Math.floor(((x.decided?new Date(x.decided):new Date())-new Date(x.submitted))/864e5));
+  document.getElementById('sum').innerHTML=[['Sent',a.length],...Object.entries(LABEL).map(([k,l])=>[l,a.filter(x=>x.status===k).length])].map(([l,n])=>`<div><b>${n}</b>${l}</div>`).join('');
+  document.getElementById('t').innerHTML='<tr><th>Asset</th><th>Code</th><th>Sent</th><th>Days</th><th>Status</th><th>Last check</th><th>Note</th></tr>'+a.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.code)}</td><td>${day(x.submitted)}</td><td>${waited(x)}</td><td class="${esc(x.status)}">${esc(LABEL[x.status]||x.status)}</td><td>${x.checked?day(x.checked):'not yet'}</td><td>${esc(x.note)}</td></tr>`).join('');
+}).catch(()=>{document.getElementById('sum').textContent='Could not load the submissions list.'});
+</script></body></html>
