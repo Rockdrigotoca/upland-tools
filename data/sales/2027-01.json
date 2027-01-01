@@ -1,0 +1,13 @@
+{"fields":["ts","nft","key","mint","cur","price","fee","merchantFee","seller","buyer","shopOwner","shop"],"rows":[
+[1798792309,9908923,"T1K-Christmas Micro Ornament | Micro House",50,"UPX",525.0,25.0,0.0,"trevvy","booboo22",null,7106],
+[1798792321,9909731,"T1K-Christmas Micro Ornament | Micro House",51,"UPX",525.0,25.0,0.0,"trevvy","booboo22",null,7106],
+[1798792338,9910343,"T1K-Christmas Micro Ornament | Micro House",54,"UPX",525.0,25.0,0.0,"trevvy","booboo22",null,7106],
+[1798792416,9988459,"T1K-Christmas StH Ornament | Small Town House",39,"UPX",525.0,25.0,0.0,"trevvy","booboo22",null,8234],
+[1798792464,9989736,"T1K-Christmas StH Ornament | Small Town House",40,"UPX",525.0,25.0,0.0,"trevvy","booboo22",null,8234],
+[1798792501,9869111,"T1K-Christmas STH2 Ornament | Small Town House V2",32,"UPX",525.0,25.0,0.0,"trevvy","booboo22",null,7106],
+[1798792540,9982022,"T1K-Christmas Apt Ornament | Apartment Building",32,"UPX",840.0,40.0,0.0,"trevvy","booboo22",null,8234],
+[1798792590,8654241,"A2Q-Christmas Vibe Town House | Town House",59,"UPX",3150.0,150.0,0.0,"ann2queen2","booboo22",null,5913],
+[1798792603,8652738,"A2Q-Christmas Vibe Town House | Town House",54,"UPX",3150.0,150.0,0.0,"ann2queen2","booboo22",null,5913],
+[1798792620,8652882,"A2Q-Christmas Vibe Town House | Town House",55,"UPX",3150.0,150.0,0.0,"ann2queen2","booboo22",null,5913],
+[1798792671,8653827,"A2Q-Christmas Vibe Town House | Town House",58,"UPX",3150.0,150.0,0.0,"ann2queen2","booboo22",null,5913]
+]}
