@@ -13,14 +13,19 @@ a{color:#9cc4ff}h1{margin:.4em 0 .2em}p{color:#a9abb6}
 <p>What has been sent to Upland and how long it has waited. Upland says 4 to 12 weeks, longer if edits are needed. Status is as of the last check.</p>
 <div class="sum" id="sum"></div>
 <div class="scroll"><table id="t"></table></div>
+<h2>To mint and send to 817</h2>
+<p>How many of each the park plan places, so how many to mint once it is approved and then move to 817 Quail Ln.</p>
+<div class="scroll"><table id="m"></table></div>
 <script>
 "use strict";
 const LABEL={review:'In review',changes:'Changes asked',approved:'Approved',rejected:'Not approved'};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const day=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'America/Mexico_City'});
 fetch('../data/ugc/submissions.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(a=>{
+  a.sort((x,y)=>new Date(x.submitted)-new Date(y.submitted)||x.code.localeCompare(y.code));a.forEach((x,i)=>x.n=i+1);
+  document.getElementById('m').innerHTML='<tr><th>#</th><th>Asset</th><th>Mint and send</th><th>Status</th><th>Note</th></tr>'+a.map(x=>`<tr><td>${x.n}</td><td>${esc(x.name)}</td><td><b>${x.park}</b></td><td class="${esc(x.status)}">${esc(LABEL[x.status]||x.status)}</td><td>${esc(x.parkNote||'')}</td></tr>`).join('')+`<tr><th></th><th>Total</th><th>${a.reduce((t,x)=>t+x.park,0)}</th><th></th><th></th></tr>`;
   const waited=x=>Math.max(0,Math.floor(((x.decided?new Date(x.decided):new Date())-new Date(x.submitted))/864e5));
   document.getElementById('sum').innerHTML=[['Sent',a.length],...Object.entries(LABEL).map(([k,l])=>[l,a.filter(x=>x.status===k).length])].map(([l,n])=>`<div><b>${n}</b>${l}</div>`).join('');
-  document.getElementById('t').innerHTML='<tr><th>Asset</th><th>Code</th><th>Sent</th><th>Days</th><th>Status</th><th>Last check</th><th>Note</th></tr>'+a.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.code)}</td><td>${day(x.submitted)}</td><td>${waited(x)}</td><td class="${esc(x.status)}">${esc(LABEL[x.status]||x.status)}</td><td>${x.checked?day(x.checked):'not yet'}</td><td>${esc(x.note)}</td></tr>`).join('');
+  document.getElementById('t').innerHTML='<tr><th>#</th><th>Asset</th><th>Code</th><th>Sent</th><th>Days</th><th>Status</th><th>Last check</th><th>Note</th></tr>'+a.map(x=>`<tr><td>${x.n}</td><td>${esc(x.name)}</td><td>${esc(x.code)}</td><td>${day(x.submitted)}</td><td>${waited(x)}</td><td class="${esc(x.status)}">${esc(LABEL[x.status]||x.status)}</td><td>${x.checked?day(x.checked):'not yet'}</td><td>${esc(x.note)}</td></tr>`).join('');
 }).catch(()=>{document.getElementById('sum').textContent='Could not load the submissions list.'});
 </script></body></html>
